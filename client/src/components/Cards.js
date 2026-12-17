@@ -1,9 +1,9 @@
-import { ArrowUpRight, BookOpen, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CheckCircle2, CircleDashed, Clock3 } from 'lucide-react';
 import { ImagePreview } from './ImagePreview.js';
 import { isMediaUrl } from '../../../shared/media.mjs';
 import { h, SkillBadge } from './ui.js';
 import { trackEvent } from '../services/trackingService.js';
-import { analyzeStudyPlan, subjectKey } from '../../../shared/studyPlan.mjs';
+import { analyzeStudyPlan, curriculumProgress, subjectLabels } from '../../../shared/studyPlan.mjs';
 
 function ensureArray(value) {
   return Array.isArray(value) ? value : [];
@@ -63,36 +63,53 @@ function ApprovedSubjects({ subjects }) {
   );
 }
 
-function CurriculumSubject({ name, approval }) {
-  const date = approval?.approvedAt;
-  return h('li', null,
+const statusIcons = { approved: CheckCircle2, regularized: Clock3, pending: CircleDashed };
+const pluralLabels = { approved: 'Aprobadas', regularized: 'Regularizadas', pending: 'Pendientes' };
+
+function SubjectLegend({ counts }) {
+  return h('ul', { className: 'subject-legend', 'aria-label': 'Estado de las materias' },
+    ...Object.entries(counts).map(([status, count]) =>
+      h('li', { key: status, 'data-study-status': status },
+        h(statusIcons[status], { size: 16 }),
+        h('strong', null, count),
+        h('span', null, count === 1 ? subjectLabels[status] : pluralLabels[status])
+      )
+    )
+  );
+}
+
+function CurriculumSubject({ name, status, approvedAt }) {
+  return h('li', { 'data-study-status': status },
     h('span', null, name),
-    approval && h(date ? 'time' : 'small', { className: 'passed', dateTime: date },
-      h(CheckCircle2, { size: 15 }), date ? `Aprobada · ${date.split('-').reverse().join('/')}` : 'Aprobada')
+    status && h(approvedAt ? 'time' : 'small', { dateTime: approvedAt },
+      h(statusIcons[status], { size: 15 }), subjectLabels[status],
+      approvedAt && ` · ${approvedAt.split('-').reverse().join('/')}`)
   );
 }
 
 function Curriculum({ plan }) {
-  const { curriculum, approvedSubjects } = plan;
-  const passed = new Map(approvedSubjects.map(subject => [subjectKey(subject.name), subject]));
-  const core = new Set(curriculum.years.flatMap(year => year.subjects.map(subjectKey)));
-  const additional = approvedSubjects.filter(({ name }) => !core.has(subjectKey(name)));
+  const { years, additional, counts } = curriculumProgress(plan);
+  const { curriculum } = plan;
+  const tracking = plan.tracksRegularity;
   return h('div', { className: 'curriculum' },
+    tracking && h(SubjectLegend, { counts }),
     h('div', { className: 'curriculum-heading' },
       h('strong', null, h(BookOpen, { size: 18 }), curriculum.label),
       h('a', { href: curriculum.url, className: 'social-link', target: '_blank', rel: 'noopener noreferrer' },
         'Sitio oficial', h(ArrowUpRight, { size: 16 }))
     ),
-    ...curriculum.years.map(({ subjects, electiveHours }, index) => {
-      const count = subjects.filter(name => passed.has(subjectKey(name))).length;
-      const label = passed.size
+    ...years.map(({ subjects, electiveHours }, index) => {
+      const count = subjects.filter(subject => subject.status === 'approved').length;
+      const label = tracking || counts.approved
         ? `${count} de ${subjects.length} aprobadas`
         : `${subjects.length} materias${electiveHours ? ' + electivas' : ''}`;
       return h('details', { className: 'study-subjects', key: index },
         h('summary', null, `${index + 1}.º año`,
           h('span', { className: count === subjects.length ? 'completed' : undefined }, label)),
         h('ul', null,
-          ...subjects.map(name => h(CurriculumSubject, { key: name, name, approval: passed.get(subjectKey(name)) })),
+          ...subjects.map(subject => h(CurriculumSubject, {
+            key: subject.name, ...subject, status: tracking || subject.status === 'approved' ? subject.status : undefined
+          })),
           electiveHours && h('li', null, `Electivas · ${electiveHours} h`)
         )
       );
@@ -101,7 +118,7 @@ function Curriculum({ plan }) {
       h('summary', null, 'Otras materias',
         h('span', null, additional.length === 1 ? '1 aprobada' : `${additional.length} aprobadas`)),
       h('ul', null, ...additional.map(subject =>
-        h(CurriculumSubject, { key: subject.name, name: subject.name, approval: subject })))
+        h(CurriculumSubject, { key: subject.name, ...subject })))
     ),
     h('p', { className: 'muted' }, curriculum.requirement)
   );

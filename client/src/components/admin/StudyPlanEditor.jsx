@@ -1,5 +1,7 @@
 import React from 'react';
-import { analyzeStudyPlan, todayInArgentina } from '../../../../shared/studyPlan.mjs';
+import {
+  analyzeStudyPlan, curriculumProgress, setSubjectStatus, subjectKey, subjectLabels, todayInArgentina
+} from '../../../../shared/studyPlan.mjs';
 import { curricula } from '../../../../shared/curricula.mjs';
 import { StudyProgress } from '../Cards.js';
 
@@ -16,6 +18,39 @@ function PlanField({ id, label, error, hint, ...input }) {
         aria-describedby={description ? `${id}-info` : undefined} />
       {description && <small id={`${id}-info`} className={error ? 'field-error' : 'field-help'}>{description}</small>}
     </div>
+  );
+}
+
+function StatusEditor({ plan, progress, update }) {
+  const { years } = curriculumProgress(progress);
+
+  function changeStatus(subject, next) {
+    if (subject.approvedAt && next !== 'approved' &&
+      !window.confirm(`¿Cambiar el estado de ${subject.name}? Se quitará su fecha de aprobación.`)) return;
+    update(setSubjectStatus(plan, subject.name, next));
+  }
+
+  return (
+    <details className="status-editor">
+      <summary>Estado de las materias del plan</summary>
+      <p className="muted">Solo las aprobadas suman al avance. Podés completar sus fechas en Editar materias.</p>
+      {years.map(({ subjects }, index) => (
+        <details key={index}>
+          <summary>{index + 1}.º año</summary>
+          {subjects.map(subject => (
+            <label className="status-field" key={subject.name} data-study-status={subject.status}>
+              <span>{subject.name}</span>
+              <select className="form-select" value={subject.status}
+                onChange={event => changeStatus(subject, event.target.value)}>
+                {Object.entries(subjectLabels).map(([status, label]) => (
+                  <option key={status} value={status}>{label}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </details>
+      ))}
+    </details>
   );
 }
 
@@ -45,6 +80,12 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
   const progress = analyzeStudyPlan(plan, today);
   const subjects = Array.isArray(plan.approvedSubjects) ? plan.approvedSubjects : [];
   const errorFor = (path, entered) => entered ? progress.errors[path] : errors[`${index}.studyPlan.${path}`];
+
+  function changeProgram(curriculum) {
+    if (plan.regularizedSubjects?.length &&
+      !window.confirm('¿Cambiar de programa? Se quitarán las regularizaciones y se conservarán las aprobaciones.')) return;
+    update({ curriculum, regularizedSubjects: curriculum ? [] : undefined });
+  }
 
   function removePlan() {
     if ((subjects.length || plan.totalSubjects != null || plan.curriculum) &&
@@ -81,7 +122,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
       <label className="form-label">
         Programa para mostrar en el portfolio
         <select className="form-control" value={plan.curriculum || ''}
-          onChange={event => update({ curriculum: event.target.value })}>
+          onChange={event => changeProgram(event.target.value)}>
           <option value="">Solo avance y materias aprobadas</option>
           {curricula.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
         </select>
@@ -102,6 +143,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
           <StudyProgress plan={progress} degree={item.degree} />
         </div>
       </div>
+      {progress.curriculum && <StatusEditor plan={plan} progress={progress} update={update} />}
       <div className="study-heading">
         <h4>Materias aprobadas</h4>
         <button type="button" ref={addButton} className="btn btn-secondary btn-small" onClick={addSubject}>
@@ -120,7 +162,9 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
                   list={progress.curriculum ? `${id}-courses` : undefined}
                   required value={subject.name} placeholder="Ej. Análisis Matemático I"
                   onChange={event => changeSubject(position, { name: event.target.value })}
-                  error={errorFor(`${path}.name`, subject.name)} />
+                  error={plan.regularizedSubjects?.some(name => subjectKey(name) === subjectKey(subject.name))
+                    ? 'Ya está regularizada. Cambiá su estado en el programa para aprobarla.'
+                    : errorFor(`${path}.name`, subject.name)} />
                 <PlanField id={`${id}-date-${position}`} label="Fecha de aprobación (opcional)" type="date"
                   max={today} value={subject.approvedAt ?? ''}
                   onChange={({ target }) => changeSubject(position, {

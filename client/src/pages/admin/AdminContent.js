@@ -12,7 +12,7 @@ import { mediaErrors } from '../../../../shared/media.mjs';
 const resourceHelp = {
   profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
   experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
-  education: 'Agregá un plan de estudios a cada carrera para registrar las materias aprobadas. Los cursos pueden quedar sin plan.',
+  education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
   skills: 'Categorías de habilidades y herramientas.',
   projects: 'El primer proyecto de la lista se destaca debajo de la presentación.',
   achievements: 'Certificaciones, logros e hitos verificables.',

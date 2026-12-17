@@ -183,6 +183,25 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal(await (await admin(`draft/cv?revision=${before.revision}`)).text(), firstPdf);
   });
 
+  await t.test('la regularidad y su paso a aprobación se publican con la revisión correspondiente', async () => {
+    const course = { institution: 'Instituto', degree: 'Ingeniería' };
+    const regular = { curriculum: 'utn-frc-isi-2023', totalSubjects: 36, approvedSubjects: [], regularizedSubjects: ['Física II'] };
+    const previous = await (await get('/api/education')).json();
+    const saved = await save((await load()).revision, { education: [{ ...course, studyPlan: regular }] });
+    assert.equal(saved.status, 200);
+    assert.deepEqual(await (await get('/api/education')).json(), previous);
+    const draft = await saved.json();
+    assert.deepEqual(draft.content.education[0].studyPlan, regular);
+    assert.equal((await publish(draft.revision)).status, 200);
+    const upgraded = { ...regular, regularizedSubjects: [], approvedSubjects: [{ name: 'Física II' }] };
+    const second = await save((await load()).revision, { education: [{ ...course, studyPlan: upgraded }] });
+    assert.deepEqual((await (await get('/api/education')).json())[0].studyPlan, regular);
+    assert.equal((await publish((await second.json()).revision)).status, 200);
+    const result = (await (await get('/api/education')).json())[0].studyPlan;
+    assert.deepEqual(result.approvedSubjects, upgraded.approvedSubjects);
+    assert.deepEqual(result.regularizedSubjects, []);
+  });
+
   await t.test('cada carrera conserva sus aprobaciones y el visitante pasa de 12 a 13 solo al publicar', async () => {
     const subjects = Array.from({ length: 12 }, (_, i) => ({ name: `Materia ${i + 1}`, approvedAt: '2024-07-11' }));
     const education = [

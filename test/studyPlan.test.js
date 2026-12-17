@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { EducationCard } = require('../client/src/components/Cards.js');
-const { analyzeStudyPlan, todayInArgentina } = require('../shared/studyPlan.mjs');
+const { analyzeStudyPlan, curriculumProgress, setSubjectStatus, todayInArgentina } = require('../shared/studyPlan.mjs');
 const { validateChanges } = require('../server/services/contentValidation');
 
 const degree = { institution: 'Instituto de prueba', degree: 'Sistemas' };
@@ -12,6 +12,55 @@ const subject = { name: 'Álgebra I', approvedAt: '2024-02-29' };
 function card(studyPlan) {
   return renderToStaticMarkup(React.createElement(EducationCard, { item: { ...degree, studyPlan } }));
 }
+
+test('cada materia tiene un estado identificable incluso sin color y solo las aprobadas suman', async () => {
+  const studyPlan = {
+    curriculum: 'utn-frc-isi-2023', totalSubjects: 37,
+    approvedSubjects: [{ name: 'Física I', approvedAt: '2025-08-14' }, { name: 'Taller A' }],
+    regularizedSubjects: ['  FISICA   II  ']
+  };
+  const { education } = await validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']);
+  assert.deepEqual(education[0].studyPlan.regularizedSubjects, ['Física II']);
+  const progress = analyzeStudyPlan(studyPlan);
+  const { counts, years, additional } = curriculumProgress(progress);
+  assert.deepEqual(counts, { approved: 2, regularized: 1, pending: 34 });
+  assert.equal(years[1].subjects.find(row => row.name === 'Física II').status, 'regularized');
+  assert.equal(additional[0].status, 'approved');
+  const html = card(studyPlan);
+  assert.match(html, /2 de 37 materias aprobadas/);
+  assert.match(html, /5,4 %/);
+  assert.match(html, /data-study-status="regularized"><span>Física II<\/span>.*?Regularizada/);
+  assert.match(html, /Pendiente de cursar/);
+  assert.match(html, /Aprobada · 14\/08\/2025/);
+  assert.equal(html.match(/data-study-status="pending"/g).length, 35);
+  assert.doesNotMatch(card({ totalSubjects: 3, approvedSubjects: [subject] }), /subject-legend/);
+});
+
+test('cambiar de estado no duplica materias ni deja fechas fuera de una aprobación', () => {
+  const name = 'Inglés I';
+  const plan = { curriculum: 'utn-frc-isi-2023', totalSubjects: 36, approvedSubjects: [] };
+  const regular = { ...plan, ...setSubjectStatus(plan, name, 'regularized') };
+  assert.equal(analyzeStudyPlan(regular).percentage, 0);
+  assert.deepEqual(regular.regularizedSubjects, [name]);
+  const approved = { ...regular, ...setSubjectStatus(regular, name, 'approved') };
+  assert.deepEqual(approved.regularizedSubjects, []);
+  assert.deepEqual(approved.approvedSubjects, [{ name }]);
+  approved.approvedSubjects[0].approvedAt = '2025-07-12';
+  assert.deepEqual(setSubjectStatus(approved, name, 'approved').approvedSubjects, approved.approvedSubjects);
+  assert.deepEqual(setSubjectStatus(approved, name, 'pending'), { approvedSubjects: [], regularizedSubjects: [] });
+  assert.deepEqual(setSubjectStatus(approved, name, 'regularized'), { approvedSubjects: [], regularizedSubjects: [name] });
+  assert.deepEqual(plan.approvedSubjects, []);
+});
+
+test('la API rechaza estados superpuestos, repetidos o fuera del programa', async () => {
+  const validate = studyPlan => validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']);
+  const plan = { curriculum: 'utn-frc-isi-2023', totalSubjects: 36, approvedSubjects: [{ name: 'Inglés I' }] };
+  for (const regularizedSubjects of [null, 'Física I', [12], ['Otra materia'], ['Ingles I'], ['Inglés II', 'INGLES II']]) {
+    await assert.rejects(validate({ ...plan, regularizedSubjects }), { status: 400 });
+  }
+  await assert.rejects(validate({ ...plan, regularizedSubjects: ['Física I'], totalSubjects: 1 }), { status: 400 });
+  await assert.rejects(validate({ ...plan, regularizedSubjects: ['Física I'], curriculum: '' }), { status: 400 });
+});
 
 test('una aprobación sin fecha suma una vez y no genera fechas ni notas ficticias', async () => {
   const studyPlan = { totalSubjects: 3, approvedSubjects: [{ name: '  Redes  ', grade: 9 }] };
@@ -33,14 +82,15 @@ test('con un programa se marcan troncales y adicionales aunque la fecha esté pe
   assert.match(html, /1 de 8 aprobadas/);
   assert.match(html, /Otras materias/);
   assert.match(html, /1 aprobada/);
-  assert.equal(html.match(/class="passed"/g).length, 2);
+  assert.equal(html.match(/data-study-status="approved"/g).length, 2);
+  assert.doesNotMatch(html, /subject-legend|Pendiente de cursar/);
   assert.equal(html.match(/Taller de prueba/g).length, 1);
   assert.doesNotMatch(html, /<time|undefined|null/);
   plan.approvedSubjects[0].approvedAt = '2025-02-12';
   const updated = card(plan);
   assert.match(updated, /Aprobada · 12\/02\/2025/);
   assert.match(updated, /40 %/);
-  assert.equal(updated.match(/class="passed"/g).length, 2);
+  assert.equal(updated.match(/data-study-status="approved"/g).length, 2);
 });
 
 test('el historial ordena las fechas conocidas primero y conserva las demás materias', () => {

@@ -101,6 +101,7 @@ async function normalizeEducation(items, errors) {
     }
     const studyPlan = { totalSubjects: plan.totalSubjects, approvedSubjects: plan.approvedSubjects };
     if (plan.curriculum) studyPlan.curriculum = plan.curriculum.id;
+    if (plan.curriculum && plan.tracksRegularity) studyPlan.regularizedSubjects = plan.regularizedSubjects;
     return { ...item, studyPlan };
   });
 }

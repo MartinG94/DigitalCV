@@ -19,7 +19,49 @@ function validDate(value) {
 
 export function subjectKey(name) {
   // Equiparar acentos y mayúsculas sin confundir la eñe con la ene.
-  return name.toLowerCase().normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC');
+  return name.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC');
+}
+
+export const subjectLabels = {
+  approved: 'Aprobada',
+  regularized: 'Regularizada',
+  pending: 'Pendiente de cursar'
+};
+
+// Mantener las dos listas excluyentes. El estado pendiente se deduce del programa.
+export function setSubjectStatus(plan, name, status) {
+  const key = subjectKey(name);
+  const matches = subject => subjectKey(subject.name) === key;
+  const approvals = plan.approvedSubjects;
+  const regularized = (plan.regularizedSubjects ?? []).filter(value => subjectKey(value) !== key);
+  return {
+    approvedSubjects: status === 'approved'
+      ? (approvals.some(matches) ? approvals : [...approvals, { name }])
+      : approvals.filter(subject => !matches(subject)),
+    regularizedSubjects: status === 'regularized' ? [...regularized, name] : regularized
+  };
+}
+
+export function curriculumProgress({ curriculum, approvedSubjects, regularizedSubjects }) {
+  const approvals = new Map(approvedSubjects.map(subject => [subjectKey(subject.name), subject]));
+  const regularized = new Set(regularizedSubjects);
+  const counts = { approved: approvals.size, regularized: regularized.size, pending: 0 };
+  const years = curriculum.years.map(({ subjects, electiveHours }) => ({
+    electiveHours,
+    subjects: subjects.map(name => {
+      const key = subjectKey(name);
+      const approval = approvals.get(key);
+      if (approval) {
+        approvals.delete(key);
+        return { name, status: 'approved', approvedAt: approval.approvedAt };
+      }
+      if (regularized.has(name)) return { name, status: 'regularized' };
+      counts.pending++;
+      return { name, status: 'pending' };
+    })
+  }));
+  const additional = Array.from(approvals.values(), subject => ({ ...subject, status: 'approved' }));
+  return { years, additional, counts };
 }
 
 export function analyzeStudyPlan(plan, today = todayInArgentina()) {
@@ -64,8 +106,30 @@ export function analyzeStudyPlan(plan, today = todayInArgentina()) {
     });
   }
 
+  const regularizedSubjects = [];
+  if (plan?.regularizedSubjects !== undefined) {
+    if (!Array.isArray(plan.regularizedSubjects)) {
+      errors.regularizedSubjects = 'Las materias regularizadas deben ser una lista.';
+    } else {
+      const catalog = new Map(curriculum?.years.flatMap(year => year.subjects.map(name => [subjectKey(name), name])));
+      plan.regularizedSubjects.forEach((name, index) => {
+        const key = typeof name === 'string' ? subjectKey(name) : '';
+        if (!catalog.has(key)) {
+          errors[`regularizedSubjects.${index}`] = 'Elegí una materia del programa seleccionado.';
+        } else if (names.has(key)) {
+          errors[`regularizedSubjects.${index}`] = 'Una materia solo puede tener un estado.';
+        } else {
+          names.add(key);
+          regularizedSubjects.push(catalog.get(key));
+        }
+      });
+    }
+  }
+
   if (known && subjects.length > total) {
     errors.totalSubjects = 'Hay más materias aprobadas que materias en el plan.';
+  } else if (known && names.size > total) {
+    errors.totalSubjects = 'Las materias aprobadas y regularizadas superan el total del plan.';
   }
 
   return {
@@ -73,6 +137,10 @@ export function analyzeStudyPlan(plan, today = todayInArgentina()) {
     curriculum,
     totalSubjects: known ? total : null,
     approvedSubjects: subjects,
+    // En fichas anteriores solo se conocían las aprobadas. Ausencia de datos
+    // sobre regularidad y una lista confirmada sin regularizadas son casos distintos.
+    tracksRegularity: Array.isArray(plan?.regularizedSubjects),
+    regularizedSubjects,
     percentage: known && subjects.length <= total ? (subjects.length * 100) / total : null
   };
 }

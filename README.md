@@ -233,20 +233,21 @@ En **Formación**, podés enlazar el nombre de cada institución a su sitio ofic
 
 Todo archivo de `client/static/` es público desde el despliegue, incluso antes de publicar el borrador. Usá capturas de demostración y mantené los documentos originales fuera de esa carpeta.
 
-### Materias aprobadas y avance por carrera
+### Estado de las materias y avance por carrera
 
 Para mostrar el [plan de Ingeniería en Sistemas de Información de la UTN Córdoba](https://www.frc.utn.edu.ar/carreras/ingenieria-en-sistemas-de-informacion/#programa), seleccioná el programa 2023 en la ficha. El plan incluye las materias por año, las horas de electivas y la práctica supervisada. También sugiere los nombres al registrar aprobaciones. Las electivas y las equivalencias que tengan otro nombre siguen apareciendo en el historial.
 
 1. En **Contenido → Formación**, elegí **Agregar carrera**. Si ya existe una ficha, usá **Agregar plan de estudios** en ella. **Agregar curso** conserva el formato de texto libre.
 2. Completá la institución, el título y el total de materias del plan. Si todavía desconocés el total, podés dejarlo vacío. En ese caso se muestran las aprobaciones sin porcentaje.
-3. Usá **Agregar materia** para ingresar su nombre. La fecha de aprobación es opcional. Podés completarla después en **Editar materias** sin modificar el avance. **Quitar plan** conserva los datos generales de la ficha y elimina el seguimiento de esa carrera al guardar.
-4. Guardá el borrador y comprobá el resultado en **Vista previa → Formación**. El programa agrupa las aprobaciones por año. Las electivas y otras materias que no figuran en el listado troncal se agrupan en **Otras materias** y también cuentan para el avance. Cuando hay fechas, el historial muestra primero las más recientes y luego las materias sin fecha.
+3. Abrí **Estado de las materias del plan**, desplegá el año y elegí el estado. El gris indica una materia aprobada, el verde una regularizada y el rojo una pendiente de cursar. Solo las aprobadas suman al porcentaje. Al aprobar una regularizada, el panel la agrega a la lista de aprobaciones.
+4. Usá **Agregar materia** para registrar otras aprobaciones, por ejemplo electivas. La fecha de aprobación es opcional. Podés completarla después en **Editar materias** sin modificar el avance. **Quitar plan** conserva los datos generales de la ficha y elimina el seguimiento de esa carrera al guardar.
+5. Guardá el borrador y comprobá el resultado en **Vista previa → Formación**. Las electivas y otras materias que no figuran en el listado troncal se agrupan en **Otras materias** y también cuentan para el avance. Cuando hay fechas, el historial muestra primero las más recientes y luego las materias sin fecha.
 
 El porcentaje se calcula por carrera. Por ejemplo, 13 de 40 equivale al 32,5 %. Con total conocido y ninguna aprobada se muestra 0 %. El total debe ser un entero positivo y al menos igual a la cantidad de materias aprobadas.
 
 Cada materia cuenta una vez en su carrera. Para detectar duplicados se unifican mayúsculas, tildes y espacios, aunque la fecha difiera. La misma materia puede figurar en otra carrera. Las fechas deben existir y no superar el día actual de Buenos Aires.
 
-La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. Omití `approvedAt` si desconocés la fecha de aprobación.
+La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. Omití `approvedAt` si desconocés la fecha de aprobación. Cuando seleccionás un programa, `regularizedSubjects` guarda los nombres de las materias regularizadas. Las del programa que no figuran en ninguna de las dos listas quedan pendientes de cursar. Si no hay regularizadas, usá una lista vacía. Las fichas anteriores sin ese campo siguen mostrando solo las aprobaciones hasta que edites los estados.
 
 ```json
 {
