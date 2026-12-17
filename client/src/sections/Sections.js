@@ -50,10 +50,10 @@ function Section({ id, title, children }) {
   );
 }
 
-export function ProjectsSection({ projects, profile }) {
+export function ProjectsSection({ projects }) {
   return h(Section, { id: 'proyectos', title: 'Proyectos' },
     h('div', { className: 'work-grid' },
-      ...projects.map((project, index) => h(ProjectCard, { key: index, project, index, profile })))
+      ...projects.map((project, index) => h(ProjectCard, { key: index, project })))
   );
 }
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { analyzeStudyPlan, todayInArgentina } from '../../../../shared/studyPlan.mjs';
+import { curricula } from '../../../../shared/curricula.mjs';
 import { StudyProgress } from '../Cards.js';
 
 export function emptyStudyPlan() {
@@ -46,7 +47,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
   const errorFor = (path, entered) => entered ? progress.errors[path] : errors[`${index}.studyPlan.${path}`];
 
   function removePlan() {
-    if ((subjects.length || plan.totalSubjects != null) &&
+    if ((subjects.length || plan.totalSubjects != null || plan.curriculum) &&
       !window.confirm('¿Quitar el plan y todas sus materias? Se conservarán los datos generales de esta formación.')) return;
     const { studyPlan, ...education } = item;
     onChange(education);
@@ -77,6 +78,20 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
         <h3 id={`${id}-title`}>Plan de estudios</h3>
         <button type="button" className="btn btn-outline btn-small" onClick={removePlan}>Quitar plan</button>
       </div>
+      <label className="form-label">
+        Programa para mostrar en el portfolio
+        <select className="form-control" value={plan.curriculum || ''}
+          onChange={event => update({ curriculum: event.target.value })}>
+          <option value="">Solo avance y materias aprobadas</option>
+          {curricula.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+        </select>
+        <small className="field-help">El programa sugiere nombres al cargar materias. El total depende de tu plan y tus electivas.</small>
+      </label>
+      {progress.curriculum && (
+        <datalist id={`${id}-courses`}>
+          {progress.curriculum.years.flatMap(year => year.subjects).map(name => <option key={name} value={name} />)}
+        </datalist>
+      )}
       <div className="study-plan-summary">
         <PlanField id={`${id}-total`} label="Total de materias del plan" type="number"
           min="1" step="1" inputMode="numeric" placeholder="Sin definir" value={plan.totalSubjects ?? ''}
@@ -102,6 +117,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
               <fieldset key={position} className="study-row">
                 <legend className="visually-hidden">Materia {position + 1}</legend>
                 <PlanField id={`${id}-name-${position}`} label="Nombre de la materia" type="text"
+                  list={progress.curriculum ? `${id}-courses` : undefined}
                   required value={subject.name} placeholder="Ej. Análisis Matemático I"
                   onChange={event => changeSubject(position, { name: event.target.value })}
                   error={errorFor(`${path}.name`, subject.name)} />

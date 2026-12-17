@@ -1,3 +1,5 @@
+import { findCurriculum } from './curricula.mjs';
+
 // Las aprobaciones son fechas de calendario. El editor y la API usan el mismo día
 // aunque el servidor se ejecute con otra zona horaria.
 const calendar = new Intl.DateTimeFormat('es-AR', {
@@ -15,13 +17,17 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function subjectKey(name) {
+export function subjectKey(name) {
   // Equiparar acentos y mayúsculas sin confundir la eñe con la ene.
   return name.toLowerCase().normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC');
 }
 
 export function analyzeStudyPlan(plan, today = todayInArgentina()) {
   const errors = {};
+  const curriculum = findCurriculum(plan?.curriculum);
+  if (plan?.curriculum != null && plan.curriculum !== '' && !curriculum) {
+    errors.curriculum = 'Seleccioná un plan de estudios disponible.';
+  }
   const total = plan?.totalSubjects ?? null;
   const known = Number.isSafeInteger(total) && total > 0;
   if (total !== null && !known) {
@@ -61,6 +67,7 @@ export function analyzeStudyPlan(plan, today = todayInArgentina()) {
 
   return {
     errors,
+    curriculum,
     totalSubjects: known ? total : null,
     approvedSubjects: subjects,
     percentage: known && subjects.length <= total ? (subjects.length * 100) / total : null

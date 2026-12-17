@@ -4,7 +4,44 @@ const { setImmediate: nextTurn } = require('node:timers/promises');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
-const { HeroSection, ProjectsSection, ContactSection } = require('../client/src/sections/Sections.js');
+const { HeroSection, ProjectsSection, EducationSection, ContactSection } = require('../client/src/sections/Sections.js');
+const { validateChanges } = require('../server/services/contentValidation');
+const { existsSync, readdirSync } = require('node:fs');
+const path = require('node:path');
+
+test('el build solo incorpora las vistas públicas, sin copiar el directorio de CV privados', () => {
+  const dist = path.join(__dirname, '../client/dist');
+  assert.deepEqual(readdirSync(path.join(dist, 'previews')).sort(),
+    readdirSync(path.join(__dirname, '../client/static/previews')).sort());
+  assert.equal(existsSync(path.join(dist, 'cv')), false);
+});
+
+test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilustraciones', () => {
+  const project = { name: 'App', image: '/previews/uno.png', secondaryImage: '/previews/dos.png' };
+  const render = projects => renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));
+  const pair = render([project]);
+  assert.match(pair, /phone-pair/);
+  assert.match(pair, /src="\/previews\/uno.png"/);
+  assert.match(pair, /src="\/previews\/dos.png"/);
+  assert.equal(pair.match(/aria-haspopup="dialog"/g).length, 2);
+  assert.doesNotMatch(render([{ name: 'Privado', image: '' }]), /<img|work-visual|<svg/);
+});
+
+test('la formación permite enlazar cada institución de forma opcional', async () => {
+  const course = { institution: 'Escuela', degree: 'Programación' };
+  const education = [{ ...course, institutionUrl: 'https://example.com/' }, course];
+  const saved = await validateChanges({ education }, ['education']);
+  const html = renderToStaticMarkup(React.createElement(EducationSection, saved));
+  assert.match(html, /href="https:\/\/example.com\/"/);
+  assert.equal(html.match(/<a /g).length, 1);
+  assert.doesNotMatch(html, /<img/);
+  for (const url of ['javascript:alert(1)', 'mailto:foo', '//otro.host', '/\\otro.host', 'https://usr:pass@example.com', 123]) {
+    const invalid = { education: [{ ...course, institutionUrl: url }] };
+    await assert.rejects(validateChanges(invalid, ['education']), { status: 400 });
+    await assert.rejects(validateChanges({ projects: [{ name: 'Prueba', status: 'Demo', image: url }] }, ['projects']), { status: 400 });
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(EducationSection, invalid)), /href=|<img/);
+  }
+});
 
 test('la presentación y los enlaces del CV se pueden leer sin cargar Three.js', () => {
   const profile = {

@@ -48,7 +48,7 @@ function collectUrlErrors(value, path = '') {
   });
 }
 
-function validateResource(resource, payload) {
+async function validateResource(resource, payload) {
   if (payload === null || payload === undefined) {
     return [`Falta el contenido de ${resource}.`];
   }
@@ -65,7 +65,11 @@ function validateResource(resource, payload) {
   const requiredErrors = [];
 
   if (Array.isArray(payload)) {
+    const { mediaErrors } = await import('../../shared/media.mjs');
     payload.forEach((item, index) => {
+      for (const [field, error] of Object.entries(mediaErrors(resource, item))) {
+        requiredErrors.push(`${resource}[${index}].${field} · ${error}`);
+      }
       required.forEach((field) => {
         if (typeof item?.[field] !== 'string' || !item[field].trim()) {
           requiredErrors.push(`${resource}[${index}].${field} es obligatorio.`);
@@ -95,8 +99,9 @@ async function normalizeEducation(items, errors) {
     for (const [field, error] of Object.entries(plan.errors)) {
       errors.push(`education[${index}].studyPlan.${field} · ${error}`);
     }
-    // Solo persistimos las aprobaciones y el total. El avance se calcula al mostrarlo.
-    return { ...item, studyPlan: { totalSubjects: plan.totalSubjects, approvedSubjects: plan.approvedSubjects } };
+    const studyPlan = { totalSubjects: plan.totalSubjects, approvedSubjects: plan.approvedSubjects };
+    if (plan.curriculum) studyPlan.curriculum = plan.curriculum.id;
+    return { ...item, studyPlan };
   });
 }
 
@@ -109,7 +114,7 @@ async function validateChanges(changes, names, { skipEmptyRows = false } = {}) {
   for (const name of names) {
     const value = changes[name];
     const payload = skipEmptyRows && Array.isArray(value) ? value.filter(item => !isEmptyObject(item)) : value;
-    errors.push(...validateResource(name, payload));
+    errors.push(...await validateResource(name, payload));
     result[name] = name === 'education' && Array.isArray(payload) ? await normalizeEducation(payload, errors) : payload;
   }
   if (errors.length) throw contentError(400, 'Revisá el contenido del CV.', errors);

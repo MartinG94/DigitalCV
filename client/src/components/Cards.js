@@ -1,9 +1,9 @@
-import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { poster } from '../scene/plateArt.js';
+import { ArrowUpRight, BookOpen, CheckCircle2 } from 'lucide-react';
+import { ImagePreview } from './ImagePreview.js';
+import { isMediaUrl } from '../../../shared/media.mjs';
 import { h, SkillBadge } from './ui.js';
 import { trackEvent } from '../services/trackingService.js';
-import { analyzeStudyPlan } from '../../../shared/studyPlan.mjs';
+import { analyzeStudyPlan, subjectKey } from '../../../shared/studyPlan.mjs';
 
 function ensureArray(value) {
   return Array.isArray(value) ? value : [];
@@ -63,6 +63,36 @@ function ApprovedSubjects({ subjects }) {
   );
 }
 
+function Curriculum({ plan }) {
+  const { curriculum, approvedSubjects } = plan;
+  const passed = new Map(approvedSubjects.map(subject => [subjectKey(subject.name), subject.approvedAt]));
+  return h('div', { className: 'curriculum' },
+    h('div', { className: 'curriculum-heading' },
+      h('strong', null, h(BookOpen, { size: 18 }), curriculum.label),
+      h('a', { href: curriculum.url, className: 'social-link', target: '_blank', rel: 'noopener noreferrer' },
+        'Sitio oficial', h(ArrowUpRight, { size: 16 }))
+    ),
+    ...curriculum.years.map(({ subjects, electiveHours }, index) =>
+      h('details', { className: 'study-subjects', key: index },
+        h('summary', null, `${index + 1}.º año`,
+          h('span', null, `${subjects.length} materias`, electiveHours && ' + electivas')),
+        h('ul', null,
+          ...subjects.map(name => {
+            const date = passed.get(subjectKey(name));
+            return h('li', { key: name },
+              h('span', null, name),
+              date && h('time', { dateTime: date }, h(CheckCircle2, { size: 15 }),
+                'Aprobada · ', date.split('-').reverse().join('/'))
+            );
+          }),
+          electiveHours && h('li', null, `Electivas · ${electiveHours} h`)
+        )
+      )
+    ),
+    h('p', { className: 'muted' }, curriculum.requirement)
+  );
+}
+
 export function EducationCard({ item }) {
   const plan = item.studyPlan && analyzeStudyPlan(item.studyPlan);
   return h(
@@ -70,47 +100,31 @@ export function EducationCard({ item }) {
     { className: 'education-card' },
     item.period && h('div', { className: 'card-meta' }, item.period),
     h('h3', null, item.degree),
-    h('p', { className: 'muted' }, [item.institution, item.location].filter(Boolean).join(' · ')),
+    h('p', { className: 'muted' },
+      isMediaUrl(item.institutionUrl)
+        ? h('a', { className: 'institution-link', href: item.institutionUrl, target: '_blank', rel: 'noopener noreferrer' },
+          item.institution, h(ArrowUpRight, { size: 16 }))
+        : item.institution,
+      item.location && ` · ${item.location}`
+    ),
     item.details && h('p', null, item.details),
-    plan && (plan.totalSubjects || plan.approvedSubjects.length > 0) && h('div', { className: 'study-overview' },
-      h(StudyProgress, { plan, degree: item.degree }),
-      plan.approvedSubjects.length > 0 && h(ApprovedSubjects, { subjects: plan.approvedSubjects })
+    plan && (plan.curriculum || plan.totalSubjects || plan.approvedSubjects.length > 0) && h('div', { className: 'study-overview' },
+      (plan.totalSubjects || plan.approvedSubjects.length > 0) && h(StudyProgress, { plan, degree: item.degree }),
+      plan.approvedSubjects.length > 0 && h(ApprovedSubjects, { subjects: plan.approvedSubjects }),
+      plan.curriculum && h(Curriculum, { plan })
     )
   );
 }
 
-function ProjectArtwork({ project, profile, index }) {
-  const [imageFailed, setImageFailed] = React.useState(false);
-  if (project.image && !imageFailed) {
-    return h('img', { src: project.image, alt: `Vista de ${project.name}`, loading: 'lazy',
-      width: 900, height: 540, onError: () => setImageFailed(true) });
-  }
-
-  if (/^digital\s?cv$/i.test(project.name)) {
-    return h('div', { className: 'mini-site', 'aria-hidden': true },
-      h('div', { className: 'mini-bar' }, h('i'), h('i'), h('i')),
-      h('div', { className: 'mini-body' },
-        h('div', null, h('strong', null, profile.name, h('span', null, '.')), h('p', null, profile.role), h('i')),
-        h('img', { src: poster, alt: '', loading: 'lazy', width: 640, height: 560 })
-      )
-    );
-  }
-  return h('svg', { viewBox: '0 0 500 220', 'aria-hidden': true, className: 'work-lines', fill: 'none', stroke: 'currentColor' },
-    ...Array.from({ length: 34 }, (_, i) => h('rect', {
-      key: i, x: 74 + i * 5.5, y: 28, width: 164, height: 164, rx: index % 2 ? 30 : 81,
-      transform: `rotate(${i * 2.8} ${156 + i * 5.5} 110)`, opacity: 0.3 + i / 55
-    }))
-  );
-}
-
-export function ProjectCard({ project, index, profile }) {
+export function ProjectCard({ project }) {
   const links = [
     [project.githubUrl, 'GitHub', 'github'],
     [project.demoUrl, 'Ver demo', 'project-demo']
   ].filter(([url]) => url);
 
   return h('article', { className: 'work-item' },
-    h('div', { className: 'work-visual' }, h(ProjectArtwork, { key: project.image, project, profile, index })),
+    h(ImagePreview, { key: `${project.image}|${project.secondaryImage}`, title: `vista de ${project.name}`,
+      sources: [project.image, project.secondaryImage] }),
     h('div', { className: 'work-copy' },
       project.status && h('span', { className: 'work-status' }, project.status),
       h('h3', null, project.name),

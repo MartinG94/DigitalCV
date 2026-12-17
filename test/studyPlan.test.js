@@ -13,6 +13,26 @@ function card(studyPlan) {
   return renderToStaticMarkup(React.createElement(EducationCard, { item: { ...degree, studyPlan } }));
 }
 
+test('el programa oficial se puede mostrar sin calcular avances ficticios ni perder aprobaciones', async () => {
+  const studyPlan = { curriculum: 'utn-frc-isi-2023', totalSubjects: null, approvedSubjects: [] };
+  const save = plan => validateChanges({ education: [{ ...degree, studyPlan: plan }] }, ['education']);
+  const result = await save(studyPlan);
+  assert.deepEqual(result.education[0].studyPlan, studyPlan);
+  const html = card(studyPlan);
+  assert.match(html, /Plan de estudios 2023/);
+  assert.match(html, /#programa/);
+  assert.equal(html.match(/<details/g).length, 5);
+  assert.match(html, /Proyecto Final/);
+  assert.match(html, /Electivas · 240 h/);
+  assert.doesNotMatch(html, /<time|<progress|aprobada|%/);
+  const subjects = [{ name: 'Fisica I', approvedAt: '2023-02-12' }, { name: 'Electiva A', approvedAt: '2025-12-01' }];
+  const updated = card({ ...studyPlan, approvedSubjects: subjects, totalSubjects: 40 });
+  assert.match(updated, /2 de 40 materias aprobadas/);
+  assert.match(updated, /Aprobada · 12\/02\/2023/);
+  assert.match(updated, /Electiva A/);
+  await assert.rejects(save({ ...studyPlan, curriculum: 'desconocido' }), { status: 400 });
+});
+
 test('la ficha calcula el porcentaje en español y ordena las aprobaciones por fecha sin cambiar el día', () => {
   const approvedSubjects = Array.from({ length: 13 }, (_, i) => ({
     name: `Materia ${i + 1}`, approvedAt: `2024-03-${String(i + 1).padStart(2, '0')}`

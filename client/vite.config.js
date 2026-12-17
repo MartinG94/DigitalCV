@@ -6,7 +6,8 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
   root,
-  publicDir: false,
+  // Solo material público. El directorio histórico public/cv queda fuera del build.
+  publicDir: 'static',
   plugins: [react()],
   server: {
     port: 5173,

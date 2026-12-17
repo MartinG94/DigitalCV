@@ -7,6 +7,7 @@ import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
 import { resourceLabels, formatDate } from '../../components/admin/PublishButton.jsx';
 import { StudyPlanEditor, emptyStudyPlan } from '../../components/admin/StudyPlanEditor.jsx';
 import { analyzeStudyPlan } from '../../../../shared/studyPlan.mjs';
+import { mediaErrors } from '../../../../shared/media.mjs';
 
 const resourceHelp = {
   profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
@@ -35,6 +36,7 @@ const fieldLabels = {
   responsibilities: 'Responsabilidades',
   technologies: 'Tecnologías',
   institution: 'Institución',
+  institutionUrl: 'Sitio oficial de la institución',
   degree: 'Título o curso',
   details: 'Detalle',
   category: 'Categoría',
@@ -43,7 +45,8 @@ const fieldLabels = {
   githubUrl: 'URL GitHub',
   demoUrl: 'URL demo',
   status: 'Estado',
-  image: 'Imagen',
+  image: 'Captura principal',
+  secondaryImage: 'Segunda captura móvil',
   title: 'Título',
   issuer: 'Emisor',
   date: 'Fecha',
@@ -61,7 +64,9 @@ const fieldHelp = {
   items: 'Un item por línea.',
   githubUrl: 'Usa una URL completa, por ejemplo https://github.com/usuario/proyecto.',
   demoUrl: 'Usa una URL completa si el proyecto tiene demo publica.',
-  image: 'URL de la captura del proyecto. Si la dejás vacía, aparece una ilustración.'
+  image: 'URL o ruta de la captura. Si no cargás imágenes, se muestra solo la descripción.',
+  secondaryImage: 'Opcional. Usá dos capturas verticales para mostrar pantallas de una app.',
+  institutionUrl: 'URL a la que lleva el nombre de la institución.'
 };
 
 const placeholders = {
@@ -97,6 +102,7 @@ const templates = {
   },
   education: {
     institution: '',
+    institutionUrl: '',
     degree: '',
     period: '',
     location: '',
@@ -113,7 +119,8 @@ const templates = {
     githubUrl: '',
     demoUrl: '',
     status: 'En desarrollo',
-    image: ''
+    image: '',
+    secondaryImage: ''
   },
   achievements: {
     title: '',
@@ -159,6 +166,9 @@ function validateResource(resource, payload) {
   if (Array.isArray(payload)) {
     payload.forEach((item, index) => {
       if (isEmptyObject(item)) return;
+      for (const [field, error] of Object.entries(mediaErrors(resource, item))) {
+        errors[`${index}.${field}`] = error;
+      }
       required.forEach((field) => {
         if (!String(item?.[field] || '').trim()) {
           errors[`${index}.${field}`] = `${fieldLabel(field)} es obligatorio.`;
@@ -322,7 +332,7 @@ function ArrayEditor({ resource, value, errors, onChange }) {
             h('button', { className: 'btn btn-outline btn-small btn-danger-ghost', type: 'button', onClick: () => removeItem(index) }, 'Eliminar')
           ),
           h(ObjectEditor, {
-            value: item,
+            value: education || resource === 'projects' ? { ...templates[resource], ...item } : item,
             errors,
             hidden: education ? [`${index}.studyPlan`] : [],
             pathPrefix: String(index),

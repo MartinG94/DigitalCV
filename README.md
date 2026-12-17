@@ -225,7 +225,17 @@ El dashboard usa React Router real:
 
 Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
 
+### Capturas de proyectos y enlaces de formación
+
+En **Proyectos**, cargá la URL de una captura o dos imágenes verticales de una app. Cada imagen se puede ampliar con un clic y cerrar con Escape. Si faltan las imágenes, la tarjeta conserva su descripción y los enlaces.
+
+En **Formación**, podés enlazar el nombre de cada institución a su sitio oficial. El panel admite enlaces web y rutas como `/previews/app.png`. Para servir capturas desde este proyecto, agregá las imágenes a `client/static/previews/` y desplegá la aplicación antes de publicar las rutas en el panel.
+
+Todo archivo de `client/static/` es público desde el despliegue, incluso antes de publicar el borrador. Usá capturas de demostración y mantené los documentos originales fuera de esa carpeta.
+
 ### Materias aprobadas y avance por carrera
+
+Para mostrar el [plan de Ingeniería en Sistemas de Información de la UTN Córdoba](https://www.frc.utn.edu.ar/carreras/ingenieria-en-sistemas-de-informacion/#programa), seleccioná el programa 2023 en la ficha. El plan incluye las materias por año, las horas de electivas y la práctica supervisada. También sugiere los nombres al registrar aprobaciones. Las electivas y las equivalencias que tengan otro nombre siguen apareciendo en el historial.
 
 1. En **Contenido → Formación**, elegí **Agregar carrera**. Si ya existe una ficha, usá **Agregar plan de estudios** en ella. **Agregar curso** conserva el formato de texto libre.
 2. Completá la institución, el título y el total de materias del plan. Si todavía desconocés el total, podés dejarlo vacío. En ese caso se muestran las aprobaciones sin porcentaje.
