@@ -5,7 +5,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
-const { HeroSection, ProjectsSection, EducationSection, ContactSection } = require('../client/src/sections/Sections.js');
+const { HeroSection, ProjectsSection, EducationSection, SkillsSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
 const { existsSync, readdirSync } = require('node:fs');
 const path = require('node:path');
@@ -26,6 +26,24 @@ test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilus
   assert.match(pair, /src="\/previews\/dos.png"/);
   assert.equal(pair.match(/aria-haspopup="dialog"/g).length, 2);
   assert.doesNotMatch(render([{ name: 'Privado', image: '' }]), /<img|work-visual|<svg/);
+});
+
+test('las habilidades conservan su nombre y comparten íconos accesibles con los proyectos', () => {
+  const items = ['MySql', 'React', 'Angular', 'Pruebas funcionales'];
+  const primary = ['Tecnología nueva'];
+  const skills = [{ category: 'Web', items }];
+  const html = renderToStaticMarkup(React.createElement(SkillsSection, { skills, primary }));
+  const icons = [...html.matchAll(/(<svg[^>]*skill-icon[^>]*>.*?<\/svg>)([^<]+)<\/span>/g)];
+  assert.deepEqual(icons.map(match => match[2]), [...items, ...primary]);
+  assert.equal(new Set(icons.map(match => match[1])).size, icons.length);
+  for (const [, svg] of icons) {
+    assert.match(svg, /aria-hidden="true"/);
+    assert.match(svg, /focusable="false"/);
+  }
+  const projects = [{ name: 'Web', technologies: ['MySQL', 'React.js'] }];
+  const project = renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));
+  assert.ok(project.includes(icons[0][1] + 'MySQL'));
+  assert.ok(project.includes(icons[1][1] + 'React.js'));
 });
 
 test('la formación permite enlazar cada institución de forma opcional', async () => {
@@ -72,13 +90,16 @@ function mockWindow(t, reduce = false) {
   const reduced = Object.assign(new EventTarget(), { matches: reduce });
   const pointer = Object.assign(new EventTarget(), { matches: true });
   win.matchMedia = query => query.includes('reduced-motion') ? reduced : pointer;
-  const observed = new Set();
-  let notify;
+  const observers = [];
   win.IntersectionObserver = class {
-    constructor(callback) { notify = callback; }
-    observe(node) { observed.add(node); }
-    unobserve(node) { observed.delete(node); }
-    disconnect() { observed.clear(); }
+    constructor(callback, options) {
+      this.emit = callback;
+      this.options = options;
+      this.observed = new Set();
+      observers.push(this);
+    }
+    observe(node) { this.observed.add(node); }
+    disconnect() { this.observed.clear(); }
   };
   const frames = new Map();
   let id = 0;
@@ -93,12 +114,12 @@ function mockWindow(t, reduce = false) {
     globalThis[name] = value;
     t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
   }
-  return { reduced, pointer, frames, observed, emit: entries => notify(entries) };
+  return { reduced, pointer, frames, observers };
 }
 
 function browser(t, { reduce = false, context = {} } = {}) {
-  const { reduced, pointer, frames, observed, emit } = mockWindow(t, reduce);
-  const intersect = isIntersecting => emit([{ isIntersecting }]);
+  const { reduced, pointer, frames, observers } = mockWindow(t, reduce);
+  const intersect = isIntersecting => observers[0].emit([{ isIntersecting }]);
   const home = { top: 0, left: 680, width: 640, height: 560 };
   const figure = Object.assign(new EventTarget(), {
     getBoundingClientRect: () => home,
@@ -115,6 +136,7 @@ function browser(t, { reduce = false, context = {} } = {}) {
   const load = t.mock.fn(async () => ({ createStack: () => renderer }));
   const statuses = [];
   const stack = mountStack(figure, canvas, state => statuses.push(state), load);
+  const observed = observers[0].observed;
   const tick = now => {
     assert.equal(frames.size, 1);
     const [[key, callback]] = frames;
@@ -124,12 +146,12 @@ function browser(t, { reduce = false, context = {} } = {}) {
   return { stack, canvas, renderer, load, frames, intersect, tick, statuses, reduced, pointer, home, figure, dock, observed };
 }
 
-test('los bloques entran en orden una sola vez y se muestran de inmediato al recibir foco', t => {
-  const { observed, emit } = mockWindow(t, true);
+test('los bloques repiten la entrada en ambos sentidos solo después de salir y respetan el foco', t => {
+  const { observers } = mockWindow(t, true);
   const root = new EventTarget();
-  // En una ventana de 900 px, el título del borde inferior todavía debe animarse.
-  const blocks = [100, 840, 950, 950, 950, 1300, 1500].map(top => ({
-    getBoundingClientRect: () => ({ top }),
+  root.previousElementSibling = { getBoundingClientRect: () => ({ bottom: 78 }) };
+  const blocks = [-100, 100, 840, 950, 1050, 1150, 1300].map(top => ({
+    getBoundingClientRect: () => ({ top, bottom: top + 50 }),
     dataset: {},
     style: {
       setProperty(key, value) { this[key] = value; },
@@ -138,20 +160,38 @@ test('los bloques entran en orden una sola vez y se muestran de inmediato al rec
   }));
   root.querySelectorAll = () => blocks;
   const cleanup = revealContent(root);
-  assert.equal(blocks[0].dataset.reveal, undefined);
-  assert.deepEqual([...observed], blocks.slice(1));
-  const row = blocks.slice(1, 5);
-  emit(row.map(target => ({ target, isIntersecting: true })));
-  assert.ok(row.every(node => node.dataset.reveal === 'visible' && !observed.has(node)));
-  assert.deepEqual(row.map(node => node.style['--reveal-delay']), ['0ms', '100ms', '200ms', '300ms']);
-  root.closest = () => blocks[5];
+  const [exits, entrances] = observers;
+  assert.equal(exits.options.rootMargin, '-78px 0px 0px');
+  assert.equal(entrances.options.rootMargin, '-126px 0px -100px');
+  for (const observer of observers) assert.deepEqual([...observer.observed], blocks);
+  assert.equal(blocks[0].dataset.from, 'top');
+  assert.equal(blocks[1].dataset.reveal, undefined);
+  const row = blocks.slice(2, 6);
+  const delays = () => row.map(node => node.style['--reveal-delay']);
+  const enter = () => entrances.emit(row.map((target, i) => ({
+    target, isIntersecting: true, boundingClientRect: { top: 200 + 100 * i }
+  })));
+  const leave = bottom => exits.emit(row.map(target => ({
+    target, isIntersecting: false, boundingClientRect: { bottom }
+  })));
+  enter();
+  assert.ok(row.every(node => node.dataset.reveal === 'visible' && node.dataset.from === 'bottom'));
+  assert.deepEqual(delays(), ['0ms', '100ms', '200ms', '300ms']);
+  entrances.emit([{ target: row[0], isIntersecting: false }]);
+  assert.equal(row[0].dataset.reveal, 'visible');
+  leave(75);
+  assert.ok(row.every(node => node.dataset.reveal === 'waiting' && node.dataset.from === 'top'));
+  enter();
+  assert.deepEqual(delays(), ['300ms', '200ms', '100ms', '0ms']);
+  leave(1000);
+  enter();
+  assert.ok(row.every(node => node.dataset.reveal === 'visible' && node.dataset.from === 'bottom'));
+  root.closest = () => blocks[6];
   root.dispatchEvent(new Event('focusin'));
-  assert.equal(blocks[5].dataset.reveal, undefined);
-  assert.deepEqual([...observed], [blocks[6]]);
-  assert.equal(blocks[6].dataset.reveal, 'waiting');
+  assert.equal(blocks[6].dataset.reveal, undefined);
   cleanup();
-  assert.equal(observed.size, 0);
-  assert.ok(blocks.every(node => !node.dataset.reveal && !node.style['--reveal-delay']));
+  assert.ok(observers.every(observer => observer.observed.size === 0));
+  assert.ok(blocks.every(node => !node.dataset.reveal && !node.dataset.from && !node.style['--reveal-delay']));
   delete window.IntersectionObserver;
   assert.equal(revealContent(root), undefined);
 });

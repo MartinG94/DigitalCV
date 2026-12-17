@@ -1,9 +1,10 @@
 import React from 'react';
+import { SkillIcon } from './SkillIcon.js';
 
 export const h = React.createElement;
 
 export function SkillBadge({ skill }) {
-  return h('span', { className: 'skill-badge' }, skill);
+  return h('span', { className: 'skill-badge' }, h(SkillIcon, { skill }), skill);
 }
 
 export function LoadingState({ title = 'Cargando...', message = 'Estamos preparando la informacion.' }) {

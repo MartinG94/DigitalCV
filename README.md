@@ -79,7 +79,9 @@ La aplicación histórica `DigitalCV/` se instala por separado con `npm ci --pre
 
 Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los siete JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
 
-La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). El primer proyecto de la lista ocupa el espacio destacado. Los títulos y las fichas aparecen una vez al entrar en pantalla. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
+La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). El primer proyecto de la lista ocupa el espacio destacado. Los títulos y las fichas se animan cada vez que vuelven a entrar en pantalla, tanto al bajar como al subir. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
+
+Las etiquetas de habilidades, proyectos y experiencia usan [React Icons](https://react-icons.github.io/react-icons/) y [Lucide](https://lucide.dev/). Al agregar una tecnología nueva, registrá su nombre y sus variantes en [SkillIcon.js](client/src/components/SkillIcon.js). Si no hay una coincidencia, se muestra el nombre junto a un símbolo de código.
 
 La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse en toda la ventana. Al bajar, se reduce y queda en la esquina inferior derecha o junto a MG en celulares. Al volver a la portada recupera su tamaño. Desde allí podés pausar la animación y explorar **Interfaz**, **API** y **Datos** con el puntero, el teclado o un toque.
 
