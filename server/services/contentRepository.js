@@ -1,7 +1,7 @@
 const { isDeepStrictEqual } = require('node:util');
 const { database } = require('../config/database');
 const { contentError, validateChanges } = require('./contentValidation');
-const { stagePdf, storePdf, loadPdf } = require('./pdfRepository');
+const { stagePdf, storePdf, loadPdf, stageCertificate, checkCertificates } = require('./pdfRepository');
 
 const resources = {
   profile: 'profile.json',
@@ -83,10 +83,19 @@ async function updateState(sql, args, attachingPdf = false) {
   return describe(rows[0]);
 }
 
-async function stageDraftPdf(revision, bytes) {
+async function checkDraftRevision(revision) {
   const current = await readState();
   checkRevision(revision, current?.revision);
+}
+
+async function stageDraftPdf(revision, bytes) {
+  await checkDraftRevision(revision);
   return stagePdf(bytes, revision);
+}
+
+async function stageDraftCertificate(revision, bytes) {
+  await checkDraftRevision(revision);
+  return stageCertificate(bytes, revision);
 }
 
 async function saveDraft(changes, revision, file, prefixId) {
@@ -97,6 +106,7 @@ async function saveDraft(changes, revision, file, prefixId) {
   const values = await validateChanges(changes, keys, { skipEmptyRows: true });
   const current = await readDraft();
   if (revision !== undefined) checkRevision(revision, current.revision);
+  const parts = await checkCertificates(values.achievements, current.content.achievements, current.revision);
   const draft = { ...current.content, ...values };
   const savedAt = new Date().toISOString();
   const previous = current.content.settings || {};
@@ -108,6 +118,7 @@ async function saveDraft(changes, revision, file, prefixId) {
   }
   const json = serialize(draft);
   const pdf = file ? await storePdf(file, current.revision, prefixId) : null;
+  if (pdf) parts.push(...pdf);
   // Comprobar las partes y vincularlas en la misma escritura, incluso si otra
   // instancia limpió una carga temporaria después de validar el archivo.
   return updateState(
@@ -118,7 +129,7 @@ async function saveDraft(changes, revision, file, prefixId) {
          LEFT JOIN cv_pdf_parts AS stored ON stored.id = part.value
          WHERE stored.id IS NULL
        ) RETURNING *`,
-    [json, savedAt, pdf, current.revision, pdf], Boolean(pdf)
+    [json, savedAt, pdf && JSON.stringify(pdf), current.revision, JSON.stringify(parts)], parts.length > 0
   );
 }
 
@@ -128,7 +139,8 @@ async function publishDraft(revision) {
   checkRevision(revision, draft.revision);
   if (!draft.changedResources.length) throw contentError(409, 'El CV ya está publicado sin cambios pendientes.');
   await validateChanges(draft.content, names);
-  if (draft.content.settings.cvUrl === pdfUrl && !(await loadPdf(row.draft_pdf))) {
+  await checkCertificates(draft.content.achievements, draft.content.achievements);
+  if (draft.content.settings.cvUrl === pdfUrl && !(await loadPdf(JSON.parse(row.draft_pdf)))) {
     throw contentError(409, 'Falta el PDF del borrador. Volvé a cargarlo antes de publicar.');
   }
   return updateState(
@@ -145,9 +157,22 @@ async function readPdf(revision) {
     ? 'SELECT revision, draft_pdf AS pdf FROM cv_publications WHERE id = 1'
     : 'SELECT published_pdf AS pdf FROM cv_publications WHERE id = 1');
   if (preview) checkRevision(revision, rows[0]?.revision);
-  const pdf = await loadPdf(rows[0]?.pdf);
+  const pdf = await loadPdf(JSON.parse(rows[0]?.pdf ?? null));
   if (!pdf) throw contentError(404, 'CV PDF no encontrado.');
   return pdf;
+}
+
+async function readCertificate(id, revision) {
+  const { isCertificateId } = await import('../../shared/pdf.mjs');
+  const preview = revision !== undefined;
+  const draft = preview && await readDraft();
+  if (preview) checkRevision(revision, draft.revision);
+  const content = preview ? draft.content : await readPublished();
+  if (isCertificateId(id) && content.achievements?.some(item => item.certificateId === id)) {
+    const bytes = await loadPdf([id]);
+    if (bytes) return bytes;
+  }
+  throw contentError(404, 'Certificado no encontrado.');
 }
 
 async function importDraft(seed, overwrite) {
@@ -155,6 +180,7 @@ async function importDraft(seed, overwrite) {
   const existing = await readState();
   if (!existing) {
     const draft = await validateChanges(seed, names);
+    await checkCertificates(draft.achievements);
     draft.settings = { ...draft.settings, ...pdfFields(draft.settings) };
     const result = await db.execute({
       sql: `INSERT INTO cv_publications(id, revision, draft, saved_at) VALUES (1, 1, ?, ?)
@@ -170,4 +196,7 @@ async function importDraft(seed, overwrite) {
   return 'updated';
 }
 
-module.exports = { resources, importDraft, readPublished, readDraft, saveDraft, publishDraft, readPdf, stageDraftPdf };
+module.exports = {
+  resources, importDraft, readPublished, readDraft, saveDraft, publishDraft,
+  readPdf, stageDraftPdf, readCertificate, stageDraftCertificate
+};

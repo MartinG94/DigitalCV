@@ -67,6 +67,9 @@ async function validateResource(resource, payload) {
   if (Array.isArray(payload)) {
     const { mediaErrors } = await import('../../shared/media.mjs');
     payload.forEach((item, index) => {
+      if (resource === 'achievements' && item?.certificateFile !== undefined) {
+        requiredErrors.push(`achievements[${index}] · Adjuntá el PDF por separado.`);
+      }
       for (const [field, error] of Object.entries(mediaErrors(resource, item))) {
         requiredErrors.push(`${resource}[${index}].${field} · ${error}`);
       }

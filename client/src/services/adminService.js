@@ -53,6 +53,20 @@ export function getDraft() {
 }
 
 export async function saveDraft(changes, revision, file) {
+  if (changes.achievements?.some(item => item.certificateFile)) {
+    const achievements = [];
+    for (const { certificateFile, ...item } of changes.achievements) {
+      if (certificateFile) {
+        const form = new FormData();
+        form.append('revision', String(revision));
+        form.append('certificate', certificateFile, 'certificado.pdf');
+        const result = await request('/api/admin/draft/certificates', { method: 'POST', body: form, timeout: 30000 });
+        item.certificateId = result.certificateId;
+      }
+      achievements.push(item);
+    }
+    changes = { ...changes, achievements };
+  }
   if (!file) return request('/api/admin/draft', { method: 'PUT', body: JSON.stringify({ changes, revision }) });
 
   const payload = { changes, revision };
@@ -72,6 +86,10 @@ export async function saveDraft(changes, revision, file) {
 
 export function getDraftPdf(revision) {
   return request(`/api/admin/draft/cv?revision=${revision}`, { asPdf: true, timeout: 30000 });
+}
+
+export function getDraftCertificate(id, revision) {
+  return request(`/api/admin/draft/certificates/${id}?revision=${revision}`, { asPdf: true, timeout: 30000 });
 }
 
 export function publishDraft(revision) {

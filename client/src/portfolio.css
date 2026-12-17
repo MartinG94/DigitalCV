@@ -736,6 +736,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 }
 
 .milestone svg { color: var(--accent); margin-top: 2px; }
+.milestone .certificate-link { width: fit-content; padding-block: 8px; color: var(--accent); }
+.milestone .certificate-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .cv-contact {
   margin-top: 48px;

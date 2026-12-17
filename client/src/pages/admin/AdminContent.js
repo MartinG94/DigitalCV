@@ -1,4 +1,4 @@
-import { maxPdfBytes } from '../../../../shared/pdf.mjs';
+import { maxPdfBytes, pdfPartBytes } from '../../../../shared/pdf.mjs';
 import React from 'react';
 import { h, EmptyState, LoadingState, StatusMessage } from '../../components/ui.js';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
@@ -152,6 +152,7 @@ function isLongField(key, value) {
 }
 
 function isEmptyObject(value) {
+  if (value instanceof File) return false;
   return value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every((entry) => {
     if (Array.isArray(entry)) return entry.length === 0;
     if (entry && typeof entry === 'object') return isEmptyObject(entry);
@@ -334,9 +335,14 @@ function ArrayEditor({ resource, value, errors, onChange }) {
           h(ObjectEditor, {
             value: education || resource === 'projects' ? { ...templates[resource], ...item } : item,
             errors,
-            hidden: education ? [`${index}.studyPlan`] : [],
+            hidden: [`${index}.studyPlan`, `${index}.certificateId`, `${index}.certificateFile`],
             pathPrefix: String(index),
             onChange: (updated) => updateItem(index, updated)
+          }),
+          resource === 'achievements' && h(PdfUpload, {
+            certificate: true, saved: item.certificateId, file: item.certificateFile,
+            onChange: certificateFile => updateItem(index, { ...item, certificateFile: certificateFile || undefined }),
+            onRemove: () => updateItem(index, { ...item, certificateId: undefined })
           }),
           education && h(StudyPlanEditor, {
             item, index, errors,
@@ -348,14 +354,16 @@ function ArrayEditor({ resource, value, errors, onChange }) {
   );
 }
 
-function SettingsCvUpload({ settings, file, onChange }) {
+function PdfUpload({ certificate, saved, savedAt, file, onChange, onRemove }) {
   const [error, setError] = React.useState('');
+  const limit = certificate ? pdfPartBytes : maxPdfBytes;
+  const size = certificate ? '2,5 MiB' : '5 MiB';
   const select = event => {
     const selected = event.target.files?.[0];
     if (!selected) return;
-    if (selected.type !== 'application/pdf' || !selected.name.toLowerCase().endsWith('.pdf') || selected.size > maxPdfBytes) {
+    if (selected.type !== 'application/pdf' || !selected.name.toLowerCase().endsWith('.pdf') || !selected.size || selected.size > limit) {
       event.target.value = '';
-      setError('Seleccioná un archivo PDF de hasta 5 MiB.');
+      setError(`Seleccioná un archivo PDF de hasta ${size}.`);
       return;
     }
     setError('');
@@ -365,15 +373,20 @@ function SettingsCvUpload({ settings, file, onChange }) {
   return h(
     'fieldset',
     { className: 'admin-fieldset admin-cv-section' },
-    h('legend', null, 'CV en PDF'),
-    h('p', { className: 'muted' }, 'El archivo se guarda junto con el borrador. Podés descargarlo en la vista previa.'),
-    settings.cvUrl && h('p', null, 'PDF guardado', settings.cvUpdatedAt && ` el ${formatDate(settings.cvUpdatedAt)}`),
+    h('legend', null, certificate ? 'Diploma en PDF' : 'CV en PDF'),
+    h('p', { className: 'muted' }, certificate
+      ? 'Opcional. Podés revisar el PDF en la vista previa. Al publicar, cualquiera podrá abrirlo.'
+      : 'El archivo se guarda junto con el borrador. Podés descargarlo en la vista previa.'),
+    saved && h('p', null, 'PDF guardado', savedAt && ` el ${formatDate(savedAt)}`),
     h(StatusMessage, { tone: 'danger' }, error),
     h('div', { className: 'admin-cv-upload' },
       !file && h('label', { className: 'form-label' },
-        h('span', null, 'Archivo PDF de hasta 5 MiB'),
+        h('span', null, `${certificate && saved ? 'Reemplazar' : 'Archivo'} PDF de hasta ${size}`),
         h('input', { className: 'form-control', type: 'file', accept: 'application/pdf,.pdf', onChange: select })
       ),
+      saved && onRemove && !file && h('button', {
+        type: 'button', className: 'btn btn-outline btn-small', onClick: onRemove
+      }, 'Quitar PDF'),
       file && h('strong', { className: 'selected-file' }, `Por guardar · ${file.name}`),
       file && h('button', { type: 'button', className: 'btn btn-outline', onClick: () => onChange(null) }, 'Cancelar selección')
     )
@@ -528,8 +541,9 @@ export function AdminContent({ initialResource = 'profile' }) {
     h(
       'fieldset',
       { className: 'admin-panel', disabled: saving },
-      active === 'settings' && h(SettingsCvUpload, {
-        settings: data.settings,
+      active === 'settings' && h(PdfUpload, {
+        saved: data.settings.cvUrl,
+        savedAt: data.settings.cvUpdatedAt,
         file,
         onChange: selected => { setFile(selected); setMessage(null); }
       }),

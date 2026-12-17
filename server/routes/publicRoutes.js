@@ -1,6 +1,6 @@
 const { sendPdf } = require('../utils/sendPdf');
 const express = require('express');
-const { resources, readPublished, readPdf } = require('../services/contentRepository');
+const { resources, readPublished, readPdf, readCertificate } = require('../services/contentRepository');
 
 const router = express.Router();
 const publicResources = Object.keys(resources);
@@ -12,6 +12,12 @@ async function downloadCv(_req, res) {
 }
 
 router.get('/cv/download', downloadCv);
+
+router.get('/certificates/:id', async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  const file = await readCertificate(req.params.id);
+  await sendPdf(res, file, 'certificado.pdf', { inline: true });
+});
 
 router.get('/cv', async (_req, res) => {
   res.set('Cache-Control', 'no-cache');

@@ -92,10 +92,10 @@ export function SkillsSection({ skills, primary }) {
   );
 }
 
-export function AchievementsSection({ achievements }) {
+export function AchievementsSection({ achievements, certificates }) {
   return h(Section, { id: 'logros', title: 'Logros y certificaciones' },
     h('div', { className: 'milestones' }, ...achievements.map((item, i) =>
-      h(AchievementCard, { key: i, item }, h(Award, { size: 26 }))))
+      h(AchievementCard, { key: i, item, certificates }, h(Award, { size: 26 }))))
   );
 }
 

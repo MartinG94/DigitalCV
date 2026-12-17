@@ -182,6 +182,7 @@ La portada pide una única versión. Las rutas por sección siguen disponibles y
 - `GET /api/achievements`
 - `GET /api/settings`
 - `GET /api/cv/download` (devuelve 404 si falta el PDF)
+- `GET /api/certificates/:id` abre un PDF solo si está vinculado a un logro publicado.
 - `POST /api/interaction`
 - `GET /api/health` indica que la API está activa.
 - `GET /api/ready` comprueba la conexión a la base y devuelve `503` si falla.
@@ -197,6 +198,8 @@ Todas las rutas de administración excepto el inicio de sesión requieren `Autho
 - `PUT /api/admin/draft` recibe `{ "revision": 1, "changes": { "education": [] } }` con las secciones que se quieran reemplazar. Para incluir un PDF se usa `multipart/form-data` con ese JSON en `payload` y el archivo en `cv`.
 - `POST /api/admin/draft/cv/part` recibe `revision` y `cv` con los primeros 2,5 MiB si el PDF supera ese tamaño. El panel envía el `prefixId` devuelto en `payload` y el resto del archivo en el `PUT` del borrador.
 - `GET /api/admin/draft/cv?revision=1` devuelve el PDF privado de esa revisión.
+- `POST /api/admin/draft/certificates` recibe `revision` y `certificate` en un formulario multipart. Guardá el `certificateId` devuelto en el logro mediante `PUT /api/admin/draft` con la misma revisión.
+- `GET /api/admin/draft/certificates/:id?revision=1` devuelve el PDF de un logro del borrador con sesión de administrador.
 - `POST /api/admin/publish` recibe `{ "revision": 1 }` y valida el borrador completo antes de publicarlo.
 - `GET /api/admin/content`
 - `GET /api/admin/content/:resource`
@@ -223,9 +226,11 @@ El dashboard usa React Router real:
 ### Flujo de publicación
 
 1. Iniciá sesión y elegí **Contenido**. Editá una o varias pestañas. En **Configuración** podés adjuntar el PDF de hasta 5 MiB, ajustar la presentación y cambiar los enlaces.
-2. Elegí **Guardar borrador**. Se guardan juntas todas las pestañas modificadas y el archivo seleccionado. Mientras haya ediciones sin guardar, la vista previa y la publicación permanecen deshabilitadas.
+2. Elegí **Guardar borrador**. Se guardan juntas todas las pestañas modificadas y los archivos seleccionados. Mientras haya ediciones sin guardar, la vista previa y la publicación permanecen deshabilitadas.
 3. Abrí **Vista previa**. Usa la portada real con el borrador y su PDF. Requiere sesión y queda excluida de las métricas. Podés volver al editor o publicar desde allí.
-4. Elegí **Publicar cambios**, revisá las secciones y confirmá. Se publica el CV completo, incluido el PDF. Cancelar mantiene el borrador guardado y la portada vigente.
+4. Elegí **Publicar cambios**, revisá las secciones y confirmá. Se publica el CV completo con sus archivos adjuntos. Cancelar mantiene el borrador guardado y la portada vigente.
+
+En **Contenido → Logros** podés adjuntar, reemplazar o quitar un diploma en PDF de hasta 2,5 MiB por logro. Revisalo con **Ver diploma (PDF)** en la vista previa. Al publicar, cualquier visitante podrá abrir el documento completo. Los diplomas se guardan en Turso y son independientes de la descarga del CV.
 
 Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
 

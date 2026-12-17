@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Home } from '../Home.jsx';
 import { LoadingState, StatusMessage } from '../../components/ui.js';
 import { PublishButton, formatDate } from '../../components/admin/PublishButton.jsx';
-import { getDraft, getDraftPdf } from '../../services/adminService.js';
+import { getDraft, getDraftPdf, getDraftCertificate } from '../../services/adminService.js';
+import { isCertificateId } from '../../../../shared/pdf.mjs';
 
 export function AdminPreview() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export function AdminPreview() {
   const origin = React.useRef(location.state);
   const [draft, setDraft] = React.useState(null);
   const [pdfUrl, setPdfUrl] = React.useState('');
+  const [certificates, setCertificates] = React.useState(new Map());
   const [error, setError] = React.useState('');
   const [published, setPublished] = React.useState(false);
 
@@ -19,6 +21,7 @@ export function AdminPreview() {
     window.scrollTo(0, 0);
     let active = true;
     let url;
+    const links = new Map();
     async function load() {
       const snapshot = await getDraft();
       if (!active) return;
@@ -29,12 +32,20 @@ export function AdminPreview() {
         url = URL.createObjectURL(file);
         setPdfUrl(url);
       }
+      for (const { certificateId } of snapshot.content.achievements || []) {
+        if (!isCertificateId(certificateId) || links.has(certificateId)) continue;
+        const file = await getDraftCertificate(certificateId, snapshot.revision);
+        if (!active) return;
+        links.set(certificateId, URL.createObjectURL(file));
+      }
+      setCertificates(links);
       setDraft(snapshot);
     }
     load().catch(err => { if (active) setError(err.message); });
     return () => {
       active = false;
       if (url) URL.revokeObjectURL(url);
+      for (const link of links.values()) URL.revokeObjectURL(link);
     };
   }, []);
 
@@ -67,7 +78,7 @@ export function AdminPreview() {
         </div>
         <PublishButton draft={draft} onPublished={result => { setDraft(result); setPublished(true); }} />
       </div>
-      <Home data={data} preview />
+      <Home data={data} preview certificates={certificates} />
     </div>
   );
 }

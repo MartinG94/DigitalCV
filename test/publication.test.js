@@ -183,6 +183,76 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal(await (await admin(`draft/cv?revision=${before.revision}`)).text(), firstPdf);
   });
 
+  const stageCertificate = (revision, bytes) => {
+    const form = new FormData();
+    form.append('revision', String(revision));
+    form.append('certificate', new Blob([bytes], { type: 'application/pdf' }), 'diploma.pdf');
+    return admin('draft/certificates', 'POST', form);
+  };
+
+  await t.test('los diplomas requieren una carga válida de la revisión actual y no admiten partes del CV', async () => {
+    const before = await load();
+    const { revision } = before;
+    const attach = certificateId => save(revision, { achievements: [{ title: 'Curso', certificateId }] });
+    assert.equal((await stageCertificate(revision, '%PDF-1.5')).status, 400);
+    assert.equal((await stageCertificate(revision - 1, firstPdf)).status, 409);
+    const cv = (await db.execute('SELECT draft_pdf FROM cv_publications')).rows[0];
+    assert.equal((await attach(JSON.parse(cv.draft_pdf)[0])).status, 400);
+    assert.equal((await attach('cert-' + randomUUID())).status, 409);
+    const { certificateId } = await (await stageCertificate(revision, firstPdf)).json();
+    await db.execute({ sql: 'UPDATE cv_pdf_parts SET created_at = 0 WHERE id = ?', args: [certificateId] });
+    assert.equal((await attach(certificateId)).status, 409);
+    assert.deepEqual(await load(), before);
+  });
+
+  await t.test('el PDF de un logro respeta la vista previa, la publicación, el reemplazo y la baja', async () => {
+    const diploma = '%PDF-1.4\nCurso\n%%EOF';
+    const replacement = '%PDF-1.4\nOtro curso\n%%EOF';
+    const path = id => '/api/certificates/' + id;
+    const preview = (id, revision) => `draft/certificates/${id}?revision=${revision}`;
+    const course = { title: 'Curso', issuer: 'Escuela' };
+    const { revision } = await load();
+    const staged = await stageCertificate(revision, diploma);
+    assert.equal(staged.status, 201);
+    const { certificateId: id } = await staged.json();
+    assert.equal((await get(path(id))).status, 404);
+    assert.equal((await admin(preview(id, revision))).status, 404);
+    const draft = await (await save(revision, { achievements: [{ ...course, certificateId: id }] })).json();
+    assert.equal((await get('/api/admin/' + preview(id, draft.revision))).status, 401);
+    assert.equal((await admin(preview(id, revision))).status, 409);
+    const privatePdf = await admin(preview(id, draft.revision));
+    assert.match(privatePdf.headers.get('cache-control'), /no-store/);
+    assert.equal(await privatePdf.text(), diploma);
+    assert.equal((await get(path(id))).status, 404);
+    assert.equal(await (await get(publicPdf)).text(), secondPdf);
+    const published = await (await publish(draft.revision)).json();
+    const publicFile = await get(path(id));
+    assert.match(publicFile.headers.get('content-type'), /application\/pdf/);
+    assert.match(publicFile.headers.get('content-disposition'), /^inline/);
+    assert.match(publicFile.headers.get('cache-control'), /no-store/);
+    assert.equal(await publicFile.text(), diploma);
+    assert.equal(await (await get(publicPdf)).text(), firstPdf);
+
+    const { certificateId } = await (await stageCertificate(published.revision, replacement)).json();
+    const changed = await (await save(published.revision, { achievements: [{ ...course, certificateId }] })).json();
+    assert.deepEqual(changed.changedResources, ['achievements']);
+    // Una carga posterior limpia solo archivos que ya no usa ninguna versión.
+    await db.execute('UPDATE cv_pdf_parts SET created_at = 0');
+    await stageCertificate(changed.revision, firstPdf);
+    assert.equal(await (await admin(preview(certificateId, changed.revision))).text(), replacement);
+    assert.equal((await admin(preview(id, changed.revision))).status, 404);
+    assert.equal((await get(path(certificateId))).status, 404);
+    assert.equal(await (await get(path(id))).text(), diploma);
+    const result = await (await publish(changed.revision)).json();
+    assert.equal((await get(path(id))).status, 404);
+    assert.equal(await (await get(path(certificateId))).text(), replacement);
+    const removed = await (await save(result.revision, { achievements: [course] })).json();
+    assert.equal((await get(path(certificateId))).status, 200);
+    assert.equal((await publish(removed.revision)).status, 200);
+    assert.equal((await get(path(certificateId))).status, 404);
+    assert.equal(await (await get(publicPdf)).text(), firstPdf);
+  });
+
   async function checkPublicEducation(expected) {
     assert.deepEqual(await (await get('/api/education')).json(), expected);
     assert.deepEqual((await (await get('/api/cv')).json()).education, expected);

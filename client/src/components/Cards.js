@@ -4,6 +4,7 @@ import { isMediaUrl } from '../../../shared/media.mjs';
 import { h, SkillBadge } from './ui.js';
 import { trackEvent } from '../services/trackingService.js';
 import { publicEducation } from '../../../shared/publicEducation.mjs';
+import { isCertificateId } from '../../../shared/pdf.mjs';
 
 function ensureArray(value) {
   return Array.isArray(value) ? value : [];
@@ -93,13 +94,20 @@ export function ProjectCard({ project }) {
   );
 }
 
-export function AchievementCard({ item, children }) {
+export function AchievementCard({ item, certificates, children }) {
+  const { certificateId } = item;
+  const href = isCertificateId(certificateId) &&
+    (certificates ? certificates.get(certificateId) : `/api/certificates/${certificateId}`);
   return h('article', { className: 'milestone' },
     children,
     h('div', null,
       h('h3', null, item.title),
       h('p', { className: 'muted' }, [item.issuer, item.date].filter(Boolean).join(' · ')),
-      item.description && h('p', null, item.description)
+      item.description && h('p', null, item.description),
+      href && h('a', {
+        className: 'social-link certificate-link', href, target: '_blank', rel: 'noopener noreferrer',
+        'aria-label': `Ver diploma (PDF) de ${item.title} en otra pestaña`
+      }, 'Ver diploma (PDF)', h(ArrowUpRight, { size: 17, 'aria-hidden': true }))
     )
   );
 }

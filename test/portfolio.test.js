@@ -5,7 +5,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
-const { HeroSection, ProjectsSection, EducationSection, SkillsSection, ContactSection } = require('../client/src/sections/Sections.js');
+const { HeroSection, ProjectsSection, EducationSection, SkillsSection, AchievementsSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
 const { existsSync, readdirSync } = require('node:fs');
 const path = require('node:path');
@@ -44,6 +44,20 @@ test('las habilidades conservan su nombre y comparten íconos accesibles con los
   const project = renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));
   assert.ok(project.includes(icons[0][1] + 'MySQL'));
   assert.ok(project.includes(icons[1][1] + 'React.js'));
+});
+
+test('cada diploma usa su ruta pública o el archivo privado de la vista previa', () => {
+  const certificateId = 'cert-' + require('node:crypto').randomUUID();
+  const achievements = [{ title: 'Curso', certificateId }, { title: 'Proyecto' }, { title: 'Otro', certificateId: '../cv' }];
+  const render = certificates => renderToStaticMarkup(React.createElement(AchievementsSection, { achievements, certificates }));
+  const published = render();
+  assert.equal(published.match(/<a /g).length, 1);
+  assert.ok(published.includes(`href="/api/certificates/${certificateId}"`));
+  assert.match(published, /Ver diploma/);
+  assert.doesNotMatch(render(new Map()), /<a /);
+  const preview = render(new Map([[certificateId, 'blob:privado']]));
+  assert.match(preview, /href="blob:privado"/);
+  assert.doesNotMatch(preview, /\/api\/certificates/);
 });
 
 test('la formación permite enlazar cada institución de forma opcional', async () => {

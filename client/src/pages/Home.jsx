@@ -23,7 +23,7 @@ function ensureObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-export function Home({ data, preview = false }) {
+export function Home({ data, preview = false, certificates }) {
   const main = React.useRef(null);
   const profile = ensureObject(data?.profile);
   const settings = ensureObject(data?.settings);
@@ -60,7 +60,7 @@ export function Home({ data, preview = false }) {
     formacion: education.length > 0 && h(EducationSection, { education }),
     habilidades: (skills.length > 0 || profile.primaryTechnologies?.length > 0) &&
       h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies) }),
-    logros: achievements.length > 0 && h(AchievementsSection, { achievements }),
+    logros: achievements.length > 0 && h(AchievementsSection, { achievements, certificates }),
     contacto: [contact.email, contact.github, contact.linkedin, contact.cvPdf].some(Boolean) &&
       h(ContactSection, { profile: publicProfile })
   };

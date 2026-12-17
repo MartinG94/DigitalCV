@@ -25,6 +25,7 @@ export function PublishButton({ draft, disabled, onPublished }) {
   const [publishing, setPublishing] = React.useState(false);
   const [error, setError] = React.useState('');
   const pending = draft.changedResources;
+  const diplomas = draft.content.achievements?.filter(item => item.certificateId) || [];
 
   async function confirm() {
     setPublishing(true);
@@ -53,7 +54,10 @@ export function PublishButton({ draft, disabled, onPublished }) {
         <div className="publish-summary">
           <strong>{draft.hasPublished ? 'Secciones con cambios' : 'Primera publicación'}</strong>
           <p>{sectionNames(pending)}</p>
-          {draft.content.settings?.cvUrl && <small>Incluye el PDF del borrador.</small>}
+          {draft.content.settings?.cvUrl && <small>Incluye el CV en PDF.</small>}
+          {diplomas.map((item, index) => (
+            <small key={index}>El PDF de «{item.title}» será público.</small>
+          ))}
         </div>
         <StatusMessage tone="danger">{error}</StatusMessage>
         <div className="publish-actions">

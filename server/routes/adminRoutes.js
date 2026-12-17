@@ -3,7 +3,9 @@ const path = require('node:path');
 const multer = require('multer');
 const { requireAuth, signAdminToken } = require('../middleware/authMiddleware');
 const { sendPdf } = require('../utils/sendPdf');
-const { resources, stageDraftPdf, readDraft, saveDraft, publishDraft, readPdf } = require('../services/contentRepository');
+const {
+  resources, stageDraftPdf, readDraft, saveDraft, publishDraft, readPdf, stageDraftCertificate, readCertificate
+} = require('../services/contentRepository');
 const { contentError } = require('../services/contentValidation');
 
 const router = express.Router();
@@ -12,24 +14,30 @@ router.use((_req, res, next) => {
   next();
 });
 
-async function uploadCv(req, res, next) {
-  const { maxPdfBytes } = await import('../../shared/pdf.mjs');
+async function uploadPdf(field, req, res, next) {
+  const { maxPdfBytes, pdfPartBytes } = await import('../../shared/pdf.mjs');
+  const maxSize = field === 'cv' ? maxPdfBytes : pdfPartBytes;
   const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: maxPdfBytes + 1, fields: 1, fieldSize: 1024 * 1024 },
+    limits: { fileSize: maxSize + 1, fields: 1, fieldSize: 1024 * 1024 },
     fileFilter: (_req, file, callback) => {
       if (file.mimetype !== 'application/pdf' || path.extname(file.originalname).toLowerCase() !== '.pdf') {
         return callback(contentError(400, 'El archivo debe ser un PDF.'));
       }
       callback(null, true);
     }
-  }).single('cv');
+  }).single(field);
   upload(req, res, error => {
     if (!error) return next();
-    if (error.code === 'LIMIT_FILE_SIZE') return next(contentError(400, 'El archivo no debe superar los 5 MiB.'));
-    next(error.isContentError ? error : contentError(400, 'No se pudo leer la carga del CV.'));
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return next(contentError(400, `El archivo no debe superar los ${field === 'cv' ? '5' : '2,5'} MiB.`));
+    }
+    next(error.isContentError ? error : contentError(400, 'No se pudo leer la carga del PDF.'));
   });
 }
+
+const uploadCv = uploadPdf.bind(null, 'cv');
+const uploadCertificate = uploadPdf.bind(null, 'certificate');
 
 router.post('/login', (req, res, next) => {
   try {
@@ -84,6 +92,16 @@ router.put('/draft', requireAuth, uploadCv, async (req, res) => {
 router.get('/draft/cv', requireAuth, async (req, res) => {
   const file = await readPdf(Number(req.query.revision));
   await sendPdf(res, file, 'CV-borrador.pdf');
+});
+
+router.post('/draft/certificates', requireAuth, uploadCertificate, async (req, res) => {
+  const certificateId = await stageDraftCertificate(Number(req.body?.revision), req.file?.buffer);
+  res.status(201).json({ certificateId });
+});
+
+router.get('/draft/certificates/:id', requireAuth, async (req, res) => {
+  const file = await readCertificate(req.params.id, Number(req.query.revision));
+  await sendPdf(res, file, 'certificado.pdf', { inline: true });
 });
 
 router.post('/publish', requireAuth, async (req, res) => {
