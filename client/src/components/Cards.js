@@ -51,43 +51,57 @@ export function StudyProgress({ plan, degree }) {
 }
 
 function ApprovedSubjects({ subjects }) {
-  const recentFirst = [...subjects].sort((a, b) => b.approvedAt.localeCompare(a.approvedAt));
+  const recentFirst = [...subjects].sort((a, b) => (b.approvedAt ?? '').localeCompare(a.approvedAt ?? ''));
   return h('details', { className: 'study-subjects' },
-    h('summary', null, 'Materias y fechas de aprobación'),
+    h('summary', null, recentFirst[0]?.approvedAt ? 'Materias y fechas de aprobación' : 'Materias aprobadas'),
     h('ul', null, ...recentFirst.map(({ name, approvedAt }) =>
       h('li', { key: name },
         h('span', null, name),
-        h('time', { dateTime: approvedAt }, approvedAt.split('-').reverse().join('/'))
+        approvedAt && h('time', { dateTime: approvedAt }, approvedAt.split('-').reverse().join('/'))
       )
     ))
   );
 }
 
+function CurriculumSubject({ name, approval }) {
+  const date = approval?.approvedAt;
+  return h('li', null,
+    h('span', null, name),
+    approval && h(date ? 'time' : 'small', { className: 'passed', dateTime: date },
+      h(CheckCircle2, { size: 15 }), date ? `Aprobada · ${date.split('-').reverse().join('/')}` : 'Aprobada')
+  );
+}
+
 function Curriculum({ plan }) {
   const { curriculum, approvedSubjects } = plan;
-  const passed = new Map(approvedSubjects.map(subject => [subjectKey(subject.name), subject.approvedAt]));
+  const passed = new Map(approvedSubjects.map(subject => [subjectKey(subject.name), subject]));
+  const core = new Set(curriculum.years.flatMap(year => year.subjects.map(subjectKey)));
+  const additional = approvedSubjects.filter(({ name }) => !core.has(subjectKey(name)));
   return h('div', { className: 'curriculum' },
     h('div', { className: 'curriculum-heading' },
       h('strong', null, h(BookOpen, { size: 18 }), curriculum.label),
       h('a', { href: curriculum.url, className: 'social-link', target: '_blank', rel: 'noopener noreferrer' },
         'Sitio oficial', h(ArrowUpRight, { size: 16 }))
     ),
-    ...curriculum.years.map(({ subjects, electiveHours }, index) =>
-      h('details', { className: 'study-subjects', key: index },
+    ...curriculum.years.map(({ subjects, electiveHours }, index) => {
+      const count = subjects.filter(name => passed.has(subjectKey(name))).length;
+      const label = passed.size
+        ? `${count} de ${subjects.length} aprobadas`
+        : `${subjects.length} materias${electiveHours ? ' + electivas' : ''}`;
+      return h('details', { className: 'study-subjects', key: index },
         h('summary', null, `${index + 1}.º año`,
-          h('span', null, `${subjects.length} materias`, electiveHours && ' + electivas')),
+          h('span', { className: count === subjects.length ? 'completed' : undefined }, label)),
         h('ul', null,
-          ...subjects.map(name => {
-            const date = passed.get(subjectKey(name));
-            return h('li', { key: name },
-              h('span', null, name),
-              date && h('time', { dateTime: date }, h(CheckCircle2, { size: 15 }),
-                'Aprobada · ', date.split('-').reverse().join('/'))
-            );
-          }),
+          ...subjects.map(name => h(CurriculumSubject, { key: name, name, approval: passed.get(subjectKey(name)) })),
           electiveHours && h('li', null, `Electivas · ${electiveHours} h`)
         )
-      )
+      );
+    }),
+    additional.length > 0 && h('details', { className: 'study-subjects' },
+      h('summary', null, 'Otras materias',
+        h('span', null, additional.length === 1 ? '1 aprobada' : `${additional.length} aprobadas`)),
+      h('ul', null, ...additional.map(subject =>
+        h(CurriculumSubject, { key: subject.name, name: subject.name, approval: subject })))
     ),
     h('p', { className: 'muted' }, curriculum.requirement)
   );
@@ -110,7 +124,8 @@ export function EducationCard({ item }) {
     item.details && h('p', null, item.details),
     plan && (plan.curriculum || plan.totalSubjects || plan.approvedSubjects.length > 0) && h('div', { className: 'study-overview' },
       (plan.totalSubjects || plan.approvedSubjects.length > 0) && h(StudyProgress, { plan, degree: item.degree }),
-      plan.approvedSubjects.length > 0 && h(ApprovedSubjects, { subjects: plan.approvedSubjects }),
+      plan.approvedSubjects.length > 0 && (!plan.curriculum || plan.approvedSubjects.some(subject => subject.approvedAt)) &&
+        h(ApprovedSubjects, { subjects: plan.approvedSubjects }),
       plan.curriculum && h(Curriculum, { plan })
     )
   );

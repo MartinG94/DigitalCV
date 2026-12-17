@@ -194,7 +194,7 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal(first.status, 200);
     assert.equal((await publish((await first.json()).revision)).status, 200);
     const next = structuredClone(education);
-    next[0].studyPlan.approvedSubjects.push({ name: 'Redes', approvedAt: '2024-12-10' });
+    next[0].studyPlan.approvedSubjects.push({ name: 'Redes' });
     const saved = await save((await load()).revision, { education: next });
     assert.equal(saved.status, 200);
     const draft = await load();
@@ -205,6 +205,13 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal((await publish(draft.revision)).status, 200);
     assert.deepEqual(await (await get('/api/education')).json(), next);
     assert.deepEqual((await (await get('/api/cv')).json()).education, next);
+
+    const dated = structuredClone(next);
+    dated[0].studyPlan.approvedSubjects.at(-1).approvedAt = '2024-12-10';
+    const edit = await save((await load()).revision, { education: dated });
+    assert.equal(edit.status, 200);
+    assert.deepEqual((await load()).content.education, dated);
+    assert.deepEqual(await (await get('/api/education')).json(), next);
 
     await db.execute("UPDATE cv_publications SET draft = json_set(draft, '$.education[0].studyPlan.totalSubjects', 8)");
     assert.equal((await publish((await load()).revision)).status, 400);

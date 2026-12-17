@@ -58,7 +58,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
   }
 
   function addSubject() {
-    update({ approvedSubjects: [...subjects, { name: '', approvedAt: '' }] });
+    update({ approvedSubjects: [...subjects, { name: '' }] });
     requestAnimationFrame(() => {
       if (list.current) list.current.open = true;
       document.getElementById(`${id}-name-${subjects.length}`)?.focus();
@@ -121,9 +121,11 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
                   required value={subject.name} placeholder="Ej. Análisis Matemático I"
                   onChange={event => changeSubject(position, { name: event.target.value })}
                   error={errorFor(`${path}.name`, subject.name)} />
-                <PlanField id={`${id}-date-${position}`} label="Fecha de aprobación" type="date"
-                  required max={today} value={subject.approvedAt}
-                  onChange={event => changeSubject(position, { approvedAt: event.target.value })}
+                <PlanField id={`${id}-date-${position}`} label="Fecha de aprobación (opcional)" type="date"
+                  max={today} value={subject.approvedAt ?? ''}
+                  onChange={({ target }) => changeSubject(position, {
+                    approvedAt: target.validity.badInput ? '' : target.value || undefined
+                  })}
                   error={errorFor(`${path}.approvedAt`, subject.approvedAt)} />
                 <button type="button" className="btn btn-small btn-danger-ghost"
                   aria-label={`Quitar ${subject.name || 'materia ' + (position + 1)}`}

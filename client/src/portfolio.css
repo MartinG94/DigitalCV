@@ -696,7 +696,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .study-overview { margin-top: 22px; }
 .education-grid { align-items: start; }
 .curriculum:not(:first-child) { margin-top: 24px; }
-.curriculum-heading, .curriculum-heading strong, .curriculum .study-subjects time {
+.curriculum-heading, .curriculum-heading strong, .curriculum .passed {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -706,7 +706,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-.curriculum-heading a, .curriculum .study-subjects time { color: var(--accent); font-size: .88rem; }
+.curriculum-heading a, .curriculum .study-subjects .passed { color: var(--accent); font-size: .88rem; }
+.curriculum summary .completed { color: var(--accent); font-weight: 700; }
 .curriculum details { border-top: 1px solid var(--line); }
 .curriculum summary {
   width: 100%;

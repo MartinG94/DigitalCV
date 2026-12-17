@@ -13,6 +13,46 @@ function card(studyPlan) {
   return renderToStaticMarkup(React.createElement(EducationCard, { item: { ...degree, studyPlan } }));
 }
 
+test('una aprobación sin fecha suma una vez y no genera fechas ni notas ficticias', async () => {
+  const studyPlan = { totalSubjects: 3, approvedSubjects: [{ name: '  Redes  ', grade: 9 }] };
+  const { education } = await validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']);
+  assert.deepEqual(education[0].studyPlan.approvedSubjects, [{ name: 'Redes' }]);
+  const html = card(education[0].studyPlan);
+  assert.match(html, /1 de 3 materias aprobadas/);
+  assert.match(html, /33,3 %/);
+  assert.match(html, /Redes/);
+  assert.doesNotMatch(html, /<time|fecha|undefined|null/);
+  studyPlan.approvedSubjects.push({ name: 'REDES', approvedAt: '2025-08-01' });
+  await assert.rejects(validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']), { status: 400 });
+});
+
+test('con un programa se marcan troncales y adicionales aunque la fecha esté pendiente', () => {
+  const plan = { curriculum: 'utn-frc-isi-2023', totalSubjects: 5,
+    approvedSubjects: [{ name: 'Fisica I' }, { name: 'Taller de prueba' }] };
+  const html = card(plan);
+  assert.match(html, /1 de 8 aprobadas/);
+  assert.match(html, /Otras materias/);
+  assert.match(html, /1 aprobada/);
+  assert.equal(html.match(/class="passed"/g).length, 2);
+  assert.equal(html.match(/Taller de prueba/g).length, 1);
+  assert.doesNotMatch(html, /<time|undefined|null/);
+  plan.approvedSubjects[0].approvedAt = '2025-02-12';
+  const updated = card(plan);
+  assert.match(updated, /Aprobada · 12\/02\/2025/);
+  assert.match(updated, /40 %/);
+  assert.equal(updated.match(/class="passed"/g).length, 2);
+});
+
+test('el historial ordena las fechas conocidas primero y conserva las demás materias', () => {
+  const html = card({ totalSubjects: 4, approvedSubjects: [
+    { name: 'Sin día' }, subject, { name: 'Última', approvedAt: '2025-04-03' }
+  ] });
+  assert.ok(html.indexOf('Última') < html.indexOf('Álgebra I'));
+  assert.ok(html.indexOf('Álgebra I') < html.indexOf('Sin día'));
+  assert.equal(html.match(/<time/g).length, 2);
+  assert.match(html, /75 %/);
+});
+
 test('el programa oficial se puede mostrar sin calcular avances ficticios ni perder aprobaciones', async () => {
   const studyPlan = { curriculum: 'utn-frc-isi-2023', totalSubjects: null, approvedSubjects: [] };
   const save = plan => validateChanges({ education: [{ ...degree, studyPlan: plan }] }, ['education']);

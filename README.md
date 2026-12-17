@@ -239,14 +239,14 @@ Para mostrar el [plan de Ingeniería en Sistemas de Información de la UTN Córd
 
 1. En **Contenido → Formación**, elegí **Agregar carrera**. Si ya existe una ficha, usá **Agregar plan de estudios** en ella. **Agregar curso** conserva el formato de texto libre.
 2. Completá la institución, el título y el total de materias del plan. Si todavía desconocés el total, podés dejarlo vacío. En ese caso se muestran las aprobaciones sin porcentaje.
-3. Usá **Agregar materia** para ingresar su nombre y fecha de aprobación. En **Editar materias** podés corregir los datos o quitar una aprobación. **Quitar plan** conserva los datos generales de la ficha y elimina el seguimiento de esa carrera al guardar.
-4. Guardá el borrador y comprobá el resultado en **Vista previa → Formación**. Al publicar, los visitantes pueden desplegar los nombres y las fechas, ordenados desde la aprobación más reciente.
+3. Usá **Agregar materia** para ingresar su nombre. La fecha de aprobación es opcional. Podés completarla después en **Editar materias** sin modificar el avance. **Quitar plan** conserva los datos generales de la ficha y elimina el seguimiento de esa carrera al guardar.
+4. Guardá el borrador y comprobá el resultado en **Vista previa → Formación**. El programa agrupa las aprobaciones por año. Las electivas y otras materias que no figuran en el listado troncal se agrupan en **Otras materias** y también cuentan para el avance. Cuando hay fechas, el historial muestra primero las más recientes y luego las materias sin fecha.
 
 El porcentaje se calcula por carrera. Por ejemplo, 13 de 40 equivale al 32,5 %. Con total conocido y ninguna aprobada se muestra 0 %. El total debe ser un entero positivo y al menos igual a la cantidad de materias aprobadas.
 
 Cada materia cuenta una vez en su carrera. Para detectar duplicados se unifican mayúsculas, tildes y espacios, aunque la fecha difiera. La misma materia puede figurar en otra carrera. Las fechas deben existir y no superar el día actual de Buenos Aires.
 
-La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. Este ejemplo ilustra el formato de una carrera con una aprobación.
+La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. Omití `approvedAt` si desconocés la fecha de aprobación.
 
 ```json
 {
@@ -255,7 +255,8 @@ La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. E
   "studyPlan": {
     "totalSubjects": 40,
     "approvedSubjects": [
-      { "name": "Programación I", "approvedAt": "2025-12-10" }
+      { "name": "Programación I", "approvedAt": "2025-12-10" },
+      { "name": "Álgebra" }
     ]
   }
 }

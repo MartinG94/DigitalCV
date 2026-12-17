@@ -49,14 +49,17 @@ export function analyzeStudyPlan(plan, today = todayInArgentina()) {
       } else if (names.has(key)) {
         errors[`${path}.name`] = 'Esta materia ya figura en la carrera.';
       }
-      if (!validDate(approvedAt)) {
-        errors[`${path}.approvedAt`] = 'Ingresá una fecha de aprobación válida.';
-      } else if (approvedAt > today) {
-        errors[`${path}.approvedAt`] = 'La fecha de aprobación no puede ser futura.';
+      // Se omite la fecha cuando se desconoce. Una fecha enviada debe ser válida.
+      if (approvedAt !== undefined) {
+        if (!validDate(approvedAt)) {
+          errors[`${path}.approvedAt`] = 'Ingresá una fecha de aprobación válida.';
+        } else if (approvedAt > today) {
+          errors[`${path}.approvedAt`] = 'La fecha de aprobación no puede ser futura.';
+        }
       }
       if (!errors[`${path}.name`] && !errors[`${path}.approvedAt`]) {
         names.add(key);
-        subjects.push({ name, approvedAt });
+        subjects.push(approvedAt ? { name, approvedAt } : { name });
       }
     });
   }
