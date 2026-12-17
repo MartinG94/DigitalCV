@@ -131,16 +131,19 @@ export async function createStack(canvas, context, signal) {
     return { mesh, x, y };
   });
 
-  function resize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setSize(Math.max(1, canvas.clientWidth * ratio), Math.max(1, canvas.clientHeight * ratio), false);
+  function resize(surface) {
+    // En miniatura conviene suavizar los bordes incluso en pantallas de baja densidad.
+    const ratio = surface.clientWidth < 160 ? 2 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setSize(Math.max(1, surface.clientWidth * ratio), Math.max(1, surface.clientHeight * ratio), false);
   }
 
   function render({ time, x, y, spread, active }) {
     const wave = Math.sin(time * 0.94);
-    stack.position.y = 5 + wave * 5;
-    stack.rotation.x = -1.09 + y * 0.095 + Math.sin(time * 0.55) * 0.021;
-    stack.rotation.z = -Math.PI / 4 + x * 0.25 + Math.sin(time * 0.48) * 0.062 + spread * 0.22;
+    stack.position.x = x * 23 + Math.sin(time * 0.65) * 4;
+    stack.position.y = 5 + wave * 8 - y * 12;
+    stack.rotation.x = -1.09 + y * 0.1 + Math.sin(time * 0.55) * 0.03;
+    stack.rotation.y = x * 0.1;
+    stack.rotation.z = -Math.PI / 4 + x * 0.3 + Math.sin(time * 0.48) * 0.1 + spread * 0.22;
     stack.scale.setScalar(1 - 0.09 * spread);
     wires.scale.z = 1 + spread * 0.25;
     layers.forEach(({ layer, edge, face }, i) => {
@@ -153,7 +156,7 @@ export async function createStack(canvas, context, signal) {
     });
     satellites.forEach(({ mesh, x: left, y: top }, i) => {
       mesh.rotation.set(time * 0.22 + i, time * 0.3, 0.55 + i);
-      mesh.position.set(left + x * 12, top + Math.sin(time + i) * 9 - y * 14, 55);
+      mesh.position.set(left + x * 34, top + Math.sin(time + i) * 10 - y * 22, 55);
     });
     renderer.render(scene, camera);
   }

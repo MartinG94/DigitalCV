@@ -4,6 +4,7 @@ const { setImmediate: nextTurn } = require('node:timers/promises');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
+const { revealContent } = require('../client/src/sections/revealContent.js');
 const { HeroSection, ProjectsSection, EducationSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
 const { existsSync, readdirSync } = require('node:fs');
@@ -66,16 +67,18 @@ test('la presentación y los enlaces del CV se pueden leer sin cargar Three.js',
 });
 
 // Simular sólo las señales del navegador. El reloj avanza un fotograma por llamada.
-function browser(t, { reduce = false, context = {} } = {}) {
-  const win = new EventTarget();
+function mockWindow(t, reduce = false) {
+  const win = Object.assign(new EventTarget(), { innerWidth: 1440, innerHeight: 900 });
   const reduced = Object.assign(new EventTarget(), { matches: reduce });
   const pointer = Object.assign(new EventTarget(), { matches: true });
   win.matchMedia = query => query.includes('reduced-motion') ? reduced : pointer;
-  let intersect;
+  const observed = new Set();
+  let notify;
   win.IntersectionObserver = class {
-    constructor(callback) { intersect = isIntersecting => callback([{ isIntersecting }]); }
-    observe() {}
-    disconnect() {}
+    constructor(callback) { notify = callback; }
+    observe(node) { observed.add(node); }
+    unobserve(node) { observed.delete(node); }
+    disconnect() { observed.clear(); }
   };
   const frames = new Map();
   let id = 0;
@@ -90,9 +93,23 @@ function browser(t, { reduce = false, context = {} } = {}) {
     globalThis[name] = value;
     t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
   }
-  const figure = new EventTarget();
-  figure.getBoundingClientRect = () => ({ top: 0, left: 0, width: 640, height: 560 });
-  const canvas = new EventTarget();
+  return { reduced, pointer, frames, observed, emit: entries => notify(entries) };
+}
+
+function browser(t, { reduce = false, context = {} } = {}) {
+  const { reduced, pointer, frames, observed, emit } = mockWindow(t, reduce);
+  const intersect = isIntersecting => emit([{ isIntersecting }]);
+  const home = { top: 0, left: 680, width: 640, height: 560 };
+  const figure = Object.assign(new EventTarget(), {
+    getBoundingClientRect: () => home,
+    toggleAttribute(name, value) { this[name] = value; },
+    removeAttribute(name) { delete this[name]; }
+  });
+  const dock = { getBoundingClientRect: () => ({ top: 772, left: 1308, width: 128, height: 112 }) };
+  const canvas = Object.assign(new EventTarget(), {
+    parentElement: dock,
+    style: { removeProperty(key) { delete this[key]; } }
+  });
   canvas.getContext = t.mock.fn(() => context);
   const renderer = { dispose: t.mock.fn(), resize: t.mock.fn(), render: t.mock.fn() };
   const load = t.mock.fn(async () => ({ createStack: () => renderer }));
@@ -104,8 +121,93 @@ function browser(t, { reduce = false, context = {} } = {}) {
     frames.delete(key);
     callback(now);
   };
-  return { stack, canvas, renderer, load, frames, intersect, tick, statuses, reduced };
+  return { stack, canvas, renderer, load, frames, intersect, tick, statuses, reduced, pointer, home, figure, dock, observed };
 }
+
+test('los bloques entran en orden una sola vez y se muestran de inmediato al recibir foco', t => {
+  const { reduced, observed, emit } = mockWindow(t);
+  const root = new EventTarget();
+  const blocks = [100, 950, 950, 950, 950, 1300, 1500].map(top => ({
+    getBoundingClientRect: () => ({ top }),
+    dataset: {},
+    style: {
+      setProperty(key, value) { this[key] = value; },
+      removeProperty(key) { delete this[key]; }
+    }
+  }));
+  root.querySelectorAll = () => blocks;
+  const cleanup = revealContent(root);
+  assert.equal(blocks[0].dataset.reveal, undefined);
+  assert.deepEqual([...observed], blocks.slice(1));
+  const row = blocks.slice(1, 5);
+  emit(row.map(target => ({ target, isIntersecting: true })));
+  assert.ok(row.every(node => node.dataset.reveal === 'visible' && !observed.has(node)));
+  assert.deepEqual(row.map(node => node.style['--reveal-delay']), ['0ms', '75ms', '150ms', '150ms']);
+  root.closest = () => blocks[5];
+  root.dispatchEvent(new Event('focusin'));
+  assert.equal(blocks[5].dataset.reveal, undefined);
+  assert.deepEqual([...observed], [blocks[6]]);
+  assert.equal(blocks[6].dataset.reveal, 'waiting');
+  reduced.matches = true;
+  reduced.dispatchEvent(new Event('change'));
+  assert.equal(observed.size, 0);
+  assert.ok(blocks.every(node => !node.dataset.reveal && !node.style['--reveal-delay']));
+  cleanup();
+  assert.equal(revealContent(root), undefined);
+  reduced.matches = false;
+  delete window.IntersectionObserver;
+  assert.equal(revealContent(root), undefined);
+});
+
+test('la misma escena sigue al mouse en toda la ventana, incluso al quedar en la esquina', async t => {
+  const { stack, home, figure, dock, renderer, load, canvas, observed, intersect, tick, pointer } = browser(t);
+  const move = (clientX, clientY, pointerType = 'mouse') =>
+    window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX, clientY, pointerType }));
+  assert.deepEqual([...observed], [canvas]);
+  home.top = 120;
+  window.dispatchEvent(new Event('scroll'));
+  intersect(true);
+  await nextTurn();
+  tick(0);
+  assert.equal(renderer.resize.mock.calls.at(-1).arguments[0], figure);
+  assert.match(canvas.style.transform, /scale\(5\)/);
+  move(40, 40);
+  figure.dispatchEvent(new Event('pointerleave'));
+  tick(50);
+  const [pose] = renderer.render.mock.calls.at(-1).arguments;
+  assert.ok(pose.x < 0 && pose.y < 0);
+  const first = { ...pose };
+  tick(100);
+  assert.ok(pose.time > first.time && pose.x < first.x);
+
+  home.top = -800;
+  window.dispatchEvent(new Event('scroll'));
+  move(1440, 900);
+  move(0, 0, 'touch');
+  tick(150);
+  tick(200);
+  assert.ok(pose.x > 0 && pose.y > 0);
+  assert.equal(figure['data-detached'], true);
+  assert.equal(canvas.style.transform, 'none');
+  assert.equal(renderer.resize.mock.calls.at(-1).arguments[0], dock);
+  assert.equal(load.mock.callCount(), 1);
+  const x = pose.x;
+  pointer.matches = false;
+  pointer.dispatchEvent(new Event('change'));
+  move(1440, 900);
+  tick(250);
+  assert.ok(pose.x < x);
+
+  home.top = 120;
+  window.dispatchEvent(new Event('scroll'));
+  tick(300);
+  assert.equal(figure['data-detached'], false);
+  assert.equal(renderer.resize.mock.calls.at(-1).arguments[0], figure);
+  assert.equal(load.mock.callCount(), 1);
+  stack.dispose();
+  window.dispatchEvent(new Event('scroll'));
+  assert.equal(canvas.style.transform, undefined);
+});
 
 test('con movimiento reducido la escena sólo se carga por elección expresa', async t => {
   const { stack, canvas, load, frames, intersect, tick, statuses } = browser(t, { reduce: true });

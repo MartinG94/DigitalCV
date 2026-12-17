@@ -43,6 +43,8 @@ export function StackIllustration() {
       <div className="stack-art" aria-hidden="true" role="presentation">
         <CircuitLines />
         {!ready && <img className="stack-poster" src={poster} width="640" height="560" alt="" />}
+      </div>
+      <div className="stack-dock" aria-hidden="true">
         <canvas className={ready ? 'is-rendered' : ''} ref={canvas} aria-hidden="true" role="presentation" />
       </div>
       {plates.map(({ label, detail }, i) => (

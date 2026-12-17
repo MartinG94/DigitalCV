@@ -252,7 +252,6 @@
 /* Presentación */
 .intro {
   position: relative;
-  isolation: isolate;
   overflow: clip;
   background:
     radial-gradient(ellipse 40% 68% at 78% 46%, #1a9ec51a, transparent),
@@ -367,7 +366,6 @@
   width: 109%;
   margin: 0 -6% 0 -3%;
   color: var(--ink);
-  isolation: isolate;
 }
 
 .stack-art,
@@ -389,12 +387,41 @@
 
 .circuit-lines { color: color-mix(in srgb, var(--blue) 34%, transparent); }
 .stack-poster { filter: drop-shadow(0 12px 14px #192a7666); }
-.stack-art canvas { opacity: 0; }
-.stack-art canvas.is-rendered { opacity: 1; }
+
+/* El contenedor mide el destino. Solo el lienzo viaja entre ambas posiciones. */
+.stack-dock {
+  position: fixed;
+  z-index: 2;
+  right: max(4px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(7.5vw, 128px);
+  aspect-ratio: 640 / 560;
+  pointer-events: none;
+}
+
+.stack-dock canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: top left;
+  opacity: 0;
+}
+
+.stack-dock canvas.is-rendered { opacity: 1; }
+
+.stack-figure :is(.stack-art, .layer-key, figcaption, .scene-toggle) {
+  transition: opacity 180ms, visibility 180ms;
+}
+
+.stack-figure[data-detached]:has(.is-rendered) :is(.stack-art, .layer-key, figcaption, .scene-toggle) {
+  opacity: 0;
+  visibility: hidden;
+}
 
 .stack-figure .layer-key {
   --hue: var(--accent);
   position: absolute;
+  z-index: 3;
   top: 12%;
   right: 78%;
   padding: 0 5px;
@@ -449,6 +476,7 @@
 
 .stack-figure figcaption {
   position: absolute;
+  z-index: 3;
   inset: auto 10% -5%;
   color: var(--body);
   text-align: center;
@@ -458,6 +486,7 @@
 
 .portfolio .scene-toggle {
   position: absolute;
+  z-index: 3;
   right: 5%;
   bottom: 2%;
   border: 1px solid var(--line);
@@ -735,9 +764,33 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .site-footer .wrap { padding-block: 28px; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .site-footer a { gap: 8px; padding-block: 8px; }
 
+@media screen and (prefers-reduced-motion: no-preference) {
+  .portfolio [data-reveal="waiting"] {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+
+  .portfolio [data-reveal="visible"] {
+    transition: opacity 480ms ease-out, transform 620ms cubic-bezier(.2, .75, .25, 1);
+    transition-delay: var(--reveal-delay);
+  }
+}
+
+@media print {
+  .stack-dock { display: none; }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .preview-trigger:hover { transform: translateY(-3px); }
   .preview-trigger:hover .preview-zoom { color: #51ead0; }
+}
+
+@media (min-width: 761px) and (max-width: 1440px) {
+  .site-footer .wrap { padding-right: 20px; }
+}
+
+@media (min-width: 761px) and (max-width: 1240px) {
+  .stack-dock { width: 5.7vw; }
 }
 
 @media (min-width: 1141px) and (max-width: 1240px) {
@@ -784,6 +837,14 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .portfolio { --header: 64px; }
+  /* En una columna la miniatura queda junto a MG para dejar libre el texto. */
+  .stack-dock {
+    inset: calc(var(--preview-height, 0px) + var(--header) / 2) auto auto calc(5% + 64px);
+    translate: 0 -50%;
+    width: 64px;
+  }
+  .stack-figure[data-detached] .stack-dock { z-index: 21; }
+  .portfolio .site-header:has(.site-nav.is-open) { z-index: 22; }
   .intro {
     background: radial-gradient(ellipse 78% 35% at 60% 76%, #1a9ec526, transparent),
       radial-gradient(ellipse 70% 30% at 50% 86%, #714ffc1c, transparent);
@@ -814,12 +875,17 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 
 @media (max-width: 480px) {
   .top-line, .site-tools { gap: 5px; }
+  .stack-dock { left: calc(5% + 50px); width: clamp(42px, 14vw, 60px); }
   .portfolio .wordmark { font-size: 1.75rem; }
   .site-tools .portfolio-btn { padding-inline: 11px; font-size: 0.82rem; min-height: 38px; }
   .download-prefix { display: none; }
   .work-copy, .education-card { padding: 21px; }
   .skill-badge { font-size: 0.8rem; padding: 4px 8px; }
   .site-footer { font-size: 0.81rem; }
+}
+
+@media (max-width: 400px) {
+  .top-line:has(.site-tools a.round-link) .round-link { width: 32px; }
 }
 
 @media (max-width: 365px) {

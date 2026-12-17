@@ -3,6 +3,7 @@ import { h } from '../components/ui.js';
 import { StackIllustration } from '../components/StackIllustration.jsx';
 import { Header } from '../components/Header.js';
 import { Footer } from '../components/Footer.js';
+import { revealContent } from '../sections/revealContent.js';
 import {
   HeroSection,
   AboutSection,
@@ -23,6 +24,7 @@ function ensureObject(value) {
 }
 
 export function Home({ data, preview = false }) {
+  const main = React.useRef(null);
   const profile = ensureObject(data?.profile);
   const settings = ensureObject(data?.settings);
   React.useEffect(() => {
@@ -63,15 +65,16 @@ export function Home({ data, preview = false }) {
       h(ContactSection, { profile: publicProfile })
   };
   const visible = Object.keys(sections).filter(id => sections[id]);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     // El contenido llega después del HTML inicial. Recuperar enlaces directos a una sección.
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+    return revealContent(main.current);
   }, []);
 
   return h('div', { className: 'portfolio' },
     h(Header, { profile: publicProfile, preview, sections: visible }),
-    h('main', { id: 'contenido', tabIndex: -1 }, ...visible.map(id => sections[id])),
+    h('main', { id: 'contenido', ref: main, tabIndex: -1 }, ...visible.map(id => sections[id])),
     h(Footer, { profile: publicProfile })
   );
 }
