@@ -120,13 +120,13 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
         <button type="button" className="btn btn-outline btn-small" onClick={removePlan}>Quitar plan</button>
       </div>
       <label className="form-label">
-        Programa para mostrar en el portfolio
+        Programa de la carrera
         <select className="form-control" value={plan.curriculum || ''}
           onChange={event => changeProgram(event.target.value)}>
           <option value="">Solo avance y materias aprobadas</option>
           {curricula.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
         </select>
-        <small className="field-help">El programa sugiere nombres al cargar materias. El total depende de tu plan y tus electivas.</small>
+        <small className="field-help">El detalle de la carrera, el plan, las materias y el avance solo se ven en el editor.</small>
       </label>
       {progress.curriculum && (
         <datalist id={`${id}-courses`}>
@@ -138,7 +138,7 @@ export function StudyPlanEditor({ item, index, errors, onChange }) {
           min="1" step="1" inputMode="numeric" placeholder="Sin definir" value={plan.totalSubjects ?? ''}
           onChange={event => update({ totalSubjects: event.target.value === '' ? null : Number(event.target.value) })}
           error={progress.errors.totalSubjects}
-          hint={plan.totalSubjects == null ? 'Completá el total para mostrar el porcentaje.' : ''} />
+          hint={plan.totalSubjects == null ? 'Completá el total para calcular el porcentaje.' : ''} />
         <div role="status">
           <StudyProgress plan={progress} degree={item.degree} />
         </div>

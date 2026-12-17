@@ -2,18 +2,37 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const { EducationCard } = require('../client/src/components/Cards.js');
+const { EducationCard, StudyProgress } = require('../client/src/components/Cards.js');
 const { analyzeStudyPlan, curriculumProgress, setSubjectStatus, todayInArgentina } = require('../shared/studyPlan.mjs');
 const { validateChanges } = require('../server/services/contentValidation');
 
 const degree = { institution: 'Instituto de prueba', degree: 'Sistemas' };
 const subject = { name: 'Álgebra I', approvedAt: '2024-02-29' };
 
-function card(studyPlan) {
-  return renderToStaticMarkup(React.createElement(EducationCard, { item: { ...degree, studyPlan } }));
+function editorProgress(studyPlan) {
+  return renderToStaticMarkup(React.createElement(StudyProgress, { plan: analyzeStudyPlan(studyPlan) }));
 }
 
-test('cada materia tiene un estado identificable incluso sin color y solo las aprobadas suman', async () => {
+test('la ficha y la vista previa omiten el plan completo, el avance y el detalle de la carrera', () => {
+  const summary = { ...degree, period: 'En curso', location: 'Córdoba', institutionUrl: 'https://example.org/' };
+  const details = 'Seminario de prueba';
+  const render = item => renderToStaticMarkup(React.createElement(EducationCard, { item }));
+  const expected = render(summary);
+  for (const text of Object.values(summary)) assert.ok(expected.includes(text));
+  assert.doesNotMatch(expected, /<progress|<details|materias|%/);
+  for (const studyPlan of [
+    { totalSubjects: 4, approvedSubjects: [subject] },
+    { curriculum: 'utn-frc-isi-2023', totalSubjects: null, approvedSubjects: [] },
+    { curriculum: 'utn-frc-isi-2023', totalSubjects: 37, approvedSubjects: [subject], regularizedSubjects: ['Física II'] }
+  ]) {
+    const draft = { ...summary, details, studyPlan };
+    assert.equal(render(draft), expected);
+    assert.deepEqual(draft, { ...summary, details, studyPlan });
+  }
+  assert.ok(render({ ...summary, details }).includes(details));
+});
+
+test('el editor distingue cada estado y solo las aprobadas suman al avance privado', async () => {
   const studyPlan = {
     curriculum: 'utn-frc-isi-2023', totalSubjects: 37,
     approvedSubjects: [{ name: 'Física I', approvedAt: '2025-08-14' }, { name: 'Taller A' }],
@@ -26,14 +45,10 @@ test('cada materia tiene un estado identificable incluso sin color y solo las ap
   assert.deepEqual(counts, { approved: 2, regularized: 1, pending: 34 });
   assert.equal(years[1].subjects.find(row => row.name === 'Física II').status, 'regularized');
   assert.equal(additional[0].status, 'approved');
-  const html = card(studyPlan);
+  const html = editorProgress(studyPlan);
   assert.match(html, /2 de 37 materias aprobadas/);
   assert.match(html, /5,4 %/);
-  assert.match(html, /data-study-status="regularized"><span>Física II<\/span>.*?Regularizada/);
-  assert.match(html, /Pendiente de cursar/);
-  assert.match(html, /Aprobada · 14\/08\/2025/);
-  assert.equal(html.match(/data-study-status="pending"/g).length, 35);
-  assert.doesNotMatch(card({ totalSubjects: 3, approvedSubjects: [subject] }), /subject-legend/);
+  assert.equal(years[0].subjects.find(row => row.name === 'Física I').approvedAt, '2025-08-14');
 });
 
 test('cambiar de estado no duplica materias ni deja fechas fuera de una aprobación', () => {
@@ -66,84 +81,62 @@ test('una aprobación sin fecha suma una vez y no genera fechas ni notas fictici
   const studyPlan = { totalSubjects: 3, approvedSubjects: [{ name: '  Redes  ', grade: 9 }] };
   const { education } = await validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']);
   assert.deepEqual(education[0].studyPlan.approvedSubjects, [{ name: 'Redes' }]);
-  const html = card(education[0].studyPlan);
+  const html = editorProgress(education[0].studyPlan);
   assert.match(html, /1 de 3 materias aprobadas/);
   assert.match(html, /33,3 %/);
-  assert.match(html, /Redes/);
   assert.doesNotMatch(html, /<time|fecha|undefined|null/);
   studyPlan.approvedSubjects.push({ name: 'REDES', approvedAt: '2025-08-01' });
   await assert.rejects(validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']), { status: 400 });
 });
 
-test('con un programa se marcan troncales y adicionales aunque la fecha esté pendiente', () => {
-  const plan = { curriculum: 'utn-frc-isi-2023', totalSubjects: 5,
+test('el editor conserva las troncales, sus fechas y las aprobaciones adicionales', () => {
+  const plan = { curriculum: 'utn-frc-isi-2023', totalSubjects: 37,
     approvedSubjects: [{ name: 'Fisica I' }, { name: 'Taller de prueba' }] };
-  const html = card(plan);
-  assert.match(html, /1 de 8 aprobadas/);
-  assert.match(html, /Otras materias/);
-  assert.match(html, /1 aprobada/);
-  assert.equal(html.match(/data-study-status="approved"/g).length, 2);
-  assert.doesNotMatch(html, /subject-legend|Pendiente de cursar/);
-  assert.equal(html.match(/Taller de prueba/g).length, 1);
-  assert.doesNotMatch(html, /<time|undefined|null/);
+  const { years, additional } = curriculumProgress(analyzeStudyPlan(plan));
+  const first = years[0].subjects.find(row => row.name === 'Física I');
+  assert.equal(first.status, 'approved');
+  assert.equal(first.approvedAt, undefined);
+  assert.deepEqual(additional, [{ name: 'Taller de prueba', status: 'approved' }]);
   plan.approvedSubjects[0].approvedAt = '2025-02-12';
-  const updated = card(plan);
-  assert.match(updated, /Aprobada · 12\/02\/2025/);
-  assert.match(updated, /40 %/);
-  assert.equal(updated.match(/data-study-status="approved"/g).length, 2);
+  const updated = curriculumProgress(analyzeStudyPlan(plan));
+  assert.equal(updated.years[0].subjects.find(row => row.name === 'Física I').approvedAt, '2025-02-12');
+  assert.equal(updated.counts.approved, 2);
 });
 
-test('el historial ordena las fechas conocidas primero y conserva las demás materias', () => {
-  const html = card({ totalSubjects: 4, approvedSubjects: [
-    { name: 'Sin día' }, subject, { name: 'Última', approvedAt: '2025-04-03' }
-  ] });
-  assert.ok(html.indexOf('Última') < html.indexOf('Álgebra I'));
-  assert.ok(html.indexOf('Álgebra I') < html.indexOf('Sin día'));
-  assert.equal(html.match(/<time/g).length, 2);
-  assert.match(html, /75 %/);
+test('las fechas conocidas y las materias sin fecha se conservan en el editor', () => {
+  const approvedSubjects = [{ name: 'Sin día' }, subject, { name: 'Última', approvedAt: '2025-04-03' }];
+  const plan = analyzeStudyPlan({ totalSubjects: 4, approvedSubjects });
+  assert.deepEqual(plan.approvedSubjects, approvedSubjects);
+  assert.equal(plan.percentage, 75);
 });
 
-test('el programa oficial se puede mostrar sin calcular avances ficticios ni perder aprobaciones', async () => {
+test('el programa se puede guardar sin calcular avances ficticios', async () => {
   const studyPlan = { curriculum: 'utn-frc-isi-2023', totalSubjects: null, approvedSubjects: [] };
   const save = plan => validateChanges({ education: [{ ...degree, studyPlan: plan }] }, ['education']);
   const result = await save(studyPlan);
   assert.deepEqual(result.education[0].studyPlan, studyPlan);
-  const html = card(studyPlan);
-  assert.match(html, /Plan de estudios 2023/);
-  assert.match(html, /#programa/);
-  assert.equal(html.match(/<details/g).length, 5);
-  assert.match(html, /Proyecto Final/);
-  assert.match(html, /Electivas · 240 h/);
-  assert.doesNotMatch(html, /<time|<progress|aprobada|%/);
-  const subjects = [{ name: 'Fisica I', approvedAt: '2023-02-12' }, { name: 'Electiva A', approvedAt: '2025-12-01' }];
-  const updated = card({ ...studyPlan, approvedSubjects: subjects, totalSubjects: 40 });
-  assert.match(updated, /2 de 40 materias aprobadas/);
-  assert.match(updated, /Aprobada · 12\/02\/2023/);
-  assert.match(updated, /Electiva A/);
+  assert.equal(analyzeStudyPlan(studyPlan).percentage, null);
+  assert.equal(curriculumProgress(analyzeStudyPlan(studyPlan)).years.length, 5);
   await assert.rejects(save({ ...studyPlan, curriculum: 'desconocido' }), { status: 400 });
 });
 
-test('la ficha calcula el porcentaje en español y ordena las aprobaciones por fecha sin cambiar el día', () => {
+test('el editor muestra el porcentaje en español y conserva el orden de las aprobaciones', () => {
   const approvedSubjects = Array.from({ length: 13 }, (_, i) => ({
     name: `Materia ${i + 1}`, approvedAt: `2024-03-${String(i + 1).padStart(2, '0')}`
   }));
-  const html = card({ totalSubjects: 40, approvedSubjects });
+  const html = editorProgress({ totalSubjects: 40, approvedSubjects });
   assert.match(html, /13 de 40 materias aprobadas/);
   assert.match(html, /32,5 %/);
   assert.match(html, /<progress[^>]*max="40"[^>]*value="13"/);
-  assert.match(html, /<time dateTime="2024-03-13">13\/03\/2024<\/time>/i);
-  assert.ok(html.indexOf('Materia 13') < html.indexOf('Materia 12'));
   assert.equal(approvedSubjects[0].name, 'Materia 1');
 });
 
-test('un curso queda sin medidor y las carreras contemplan 0 %, 100 % y total desconocido', () => {
-  assert.doesNotMatch(card(), /<progress|aprobada|%/);
-  assert.match(card({ totalSubjects: 40, approvedSubjects: [] }), /0 de 40 materias aprobadas.*0 %/);
-  assert.match(card({ totalSubjects: 1, approvedSubjects: [subject] }), /1 de 1 materia aprobada.*100 %/);
+test('el editor contempla 0 %, 100 % y total desconocido', () => {
+  assert.match(editorProgress({ totalSubjects: 40, approvedSubjects: [] }), /0 de 40 materias aprobadas.*0 %/);
+  assert.match(editorProgress({ totalSubjects: 1, approvedSubjects: [subject] }), /1 de 1 materia aprobada.*100 %/);
   for (const totalSubjects of [null, undefined, 0]) {
-    const html = card({ totalSubjects, approvedSubjects: [subject] });
+    const html = editorProgress({ totalSubjects, approvedSubjects: [subject] });
     assert.match(html, /1 materia aprobada/);
-    assert.match(html, /Álgebra I/);
     assert.doesNotMatch(html, /<progress|%|NaN/);
   }
 });

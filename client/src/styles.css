@@ -299,10 +299,6 @@ li + li {
   background: var(--color-primary-soft);
 }
 
-.education-grid {
-  align-items: start;
-}
-
 .education-card {
   overflow-wrap: anywhere;
 }
@@ -343,7 +339,6 @@ li + li {
   --status-line: #eb7887;
 }
 
-.study-overview,
 .study-editor {
   border-top: 1px solid var(--color-border);
   padding-top: 18px;
@@ -351,8 +346,7 @@ li + li {
 
 .study-metrics,
 .study-heading,
-.education-actions,
-.study-subjects li {
+.education-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -360,8 +354,7 @@ li + li {
   gap: 6px 12px;
 }
 
-.study-metrics,
-.study-subjects time {
+.study-metrics {
   font-variant-numeric: tabular-nums;
 }
 
@@ -402,41 +395,6 @@ li + li {
 .study-progress progress::-moz-progress-bar {
   border-radius: 10px;
   background: var(--color-accent);
-}
-
-.study-subjects summary {
-  width: fit-content;
-  min-height: 40px;
-  margin: 8px 0 -8px;
-  padding: 10px 0;
-  color: var(--color-primary-strong);
-  font-weight: 750;
-}
-
-.study-subjects summary:hover {
-  text-decoration: underline;
-}
-
-.study-subjects ul {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.study-subjects li {
-  margin: 0;
-  padding-block: 10px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-}
-
-.study-subjects li span {
-  flex: 1 1 160px;
-}
-
-.study-subjects time {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
 }
 
 .add-plan,
@@ -532,8 +490,7 @@ li + li {
   min-height: 38px;
 }
 
-.study-editor :focus-visible,
-.study-subjects summary:focus-visible {
+.study-editor :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }

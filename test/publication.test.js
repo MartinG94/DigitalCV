@@ -183,26 +183,33 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal(await (await admin(`draft/cv?revision=${before.revision}`)).text(), firstPdf);
   });
 
-  await t.test('la regularidad y su paso a aprobación se publican con la revisión correspondiente', async () => {
+  async function checkPublicEducation(expected) {
+    assert.deepEqual(await (await get('/api/education')).json(), expected);
+    assert.deepEqual((await (await get('/api/cv')).json()).education, expected);
+  }
+
+  await t.test('ambas rutas públicas ocultan el plan y su detalle incluso después de publicar', async () => {
     const course = { institution: 'Instituto', degree: 'Ingeniería' };
+    const withDetails = { ...course, details: 'En Física II cursé el taller' };
     const regular = { curriculum: 'utn-frc-isi-2023', totalSubjects: 36, approvedSubjects: [], regularizedSubjects: ['Física II'] };
     const previous = await (await get('/api/education')).json();
-    const saved = await save((await load()).revision, { education: [{ ...course, studyPlan: regular }] });
+    const saved = await save((await load()).revision, { education: [{ ...withDetails, studyPlan: regular }] });
     assert.equal(saved.status, 200);
     assert.deepEqual(await (await get('/api/education')).json(), previous);
     const draft = await saved.json();
     assert.deepEqual(draft.content.education[0].studyPlan, regular);
     assert.equal((await publish(draft.revision)).status, 200);
+    await checkPublicEducation([course]);
+    assert.deepEqual((await load()).content.education, [{ ...withDetails, studyPlan: regular }]);
     const upgraded = { ...regular, regularizedSubjects: [], approvedSubjects: [{ name: 'Física II' }] };
-    const second = await save((await load()).revision, { education: [{ ...course, studyPlan: upgraded }] });
-    assert.deepEqual((await (await get('/api/education')).json())[0].studyPlan, regular);
+    const second = await save((await load()).revision, { education: [{ ...withDetails, studyPlan: upgraded }] });
+    await checkPublicEducation([course]);
     assert.equal((await publish((await second.json()).revision)).status, 200);
-    const result = (await (await get('/api/education')).json())[0].studyPlan;
-    assert.deepEqual(result.approvedSubjects, upgraded.approvedSubjects);
-    assert.deepEqual(result.regularizedSubjects, []);
+    await checkPublicEducation([course]);
+    assert.deepEqual((await load()).content.education, [{ ...withDetails, studyPlan: upgraded }]);
   });
 
-  await t.test('cada carrera conserva sus aprobaciones y el visitante pasa de 12 a 13 solo al publicar', async () => {
+  await t.test('las aprobaciones y fechas por carrera siguen privadas y los cursos conservan su descripción', async () => {
     const subjects = Array.from({ length: 12 }, (_, i) => ({ name: `Materia ${i + 1}`, approvedAt: '2024-07-11' }));
     const education = [
       { institution: 'Instituto', degree: 'Sistemas', studyPlan: { totalSubjects: 40, approvedSubjects: subjects } },
@@ -212,6 +219,12 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     const first = await save((await load()).revision, { education });
     assert.equal(first.status, 200);
     assert.equal((await publish((await first.json()).revision)).status, 200);
+    const visible = [
+      { institution: 'Instituto', degree: 'Sistemas' },
+      { institution: 'Instituto', degree: 'Diseño' },
+      education[2]
+    ];
+    await checkPublicEducation(visible);
     const next = structuredClone(education);
     next[0].studyPlan.approvedSubjects.push({ name: 'Redes' });
     const saved = await save((await load()).revision, { education: next });
@@ -219,22 +232,21 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     const draft = await load();
     assert.deepEqual(draft.changedResources, ['education']);
     assert.deepEqual(draft.content.education, next);
-    assert.deepEqual(await (await get('/api/education')).json(), education);
-    assert.deepEqual((await (await get('/api/cv')).json()).education, education);
+    await checkPublicEducation(visible);
     assert.equal((await publish(draft.revision)).status, 200);
-    assert.deepEqual(await (await get('/api/education')).json(), next);
-    assert.deepEqual((await (await get('/api/cv')).json()).education, next);
+    await checkPublicEducation(visible);
+    assert.deepEqual((await load()).content.education, next);
 
     const dated = structuredClone(next);
     dated[0].studyPlan.approvedSubjects.at(-1).approvedAt = '2024-12-10';
     const edit = await save((await load()).revision, { education: dated });
     assert.equal(edit.status, 200);
     assert.deepEqual((await load()).content.education, dated);
-    assert.deepEqual(await (await get('/api/education')).json(), next);
+    await checkPublicEducation(visible);
 
     await db.execute("UPDATE cv_publications SET draft = json_set(draft, '$.education[0].studyPlan.totalSubjects', 8)");
     assert.equal((await publish((await load()).revision)).status, 400);
-    assert.deepEqual(await (await get('/api/education')).json(), next);
+    await checkPublicEducation(visible);
   });
 });
 

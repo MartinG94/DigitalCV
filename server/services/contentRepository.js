@@ -65,7 +65,10 @@ async function readPublished() {
   const db = await database();
   const { rows } = await db.execute('SELECT published FROM cv_publications WHERE id = 1');
   if (!rows[0]?.published) throw contentError(404, 'El CV todavía no está publicado.');
-  return JSON.parse(rows[0].published);
+  const { publicEducation } = await import('../../shared/publicEducation.mjs');
+  const content = JSON.parse(rows[0].published);
+  if (Array.isArray(content.education)) content.education = content.education.map(publicEducation);
+  return content;
 }
 
 // La revisión en el WHERE protege de escrituras entre la validación y el guardado,
