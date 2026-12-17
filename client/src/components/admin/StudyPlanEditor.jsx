@@ -1,0 +1,122 @@
+import React from 'react';
+import { analyzeStudyPlan, todayInArgentina } from '../../../../shared/studyPlan.mjs';
+import { StudyProgress } from '../Cards.js';
+
+export function emptyStudyPlan() {
+  return { totalSubjects: null, approvedSubjects: [] };
+}
+
+function PlanField({ id, label, error, hint, ...input }) {
+  const description = error || hint;
+  return (
+    <div className={`form-label${error ? ' has-error' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      <input {...input} id={id} className="form-control" aria-invalid={Boolean(error)}
+        aria-describedby={description ? `${id}-info` : undefined} />
+      {description && <small id={`${id}-info`} className={error ? 'field-error' : 'field-help'}>{description}</small>}
+    </div>
+  );
+}
+
+export function StudyPlanEditor({ item, index, errors, onChange }) {
+  const id = React.useId();
+  const addButton = React.useRef(null);
+  const list = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (list.current && Object.keys(errors).some(key => key.startsWith(`${index}.studyPlan.approvedSubjects.`))) {
+      list.current.open = true;
+    }
+  }, [errors, index]);
+  const plan = item.studyPlan;
+  const update = changes => onChange({ ...item, studyPlan: { ...plan, ...changes } });
+
+  if (!plan) {
+    return (
+      <button type="button" className="btn btn-outline btn-small add-plan"
+        onClick={() => {
+          update(emptyStudyPlan());
+          requestAnimationFrame(() => document.getElementById(`${id}-total`)?.focus());
+        }}>Agregar plan de estudios</button>
+    );
+  }
+
+  const today = todayInArgentina();
+  const progress = analyzeStudyPlan(plan, today);
+  const subjects = Array.isArray(plan.approvedSubjects) ? plan.approvedSubjects : [];
+  const errorFor = (path, entered) => entered ? progress.errors[path] : errors[`${index}.studyPlan.${path}`];
+
+  function removePlan() {
+    if ((subjects.length || plan.totalSubjects != null) &&
+      !window.confirm('¿Quitar el plan y todas sus materias? Se conservarán los datos generales de esta formación.')) return;
+    const { studyPlan, ...education } = item;
+    onChange(education);
+  }
+
+  function changeSubject(position, changes) {
+    update({ approvedSubjects: subjects.map((row, i) => i === position ? { ...row, ...changes } : row) });
+  }
+
+  function addSubject() {
+    update({ approvedSubjects: [...subjects, { name: '', approvedAt: '' }] });
+    requestAnimationFrame(() => {
+      if (list.current) list.current.open = true;
+      document.getElementById(`${id}-name-${subjects.length}`)?.focus();
+    });
+  }
+
+  function removeSubject(position) {
+    const { name, approvedAt } = subjects[position];
+    if ((name || approvedAt) && !window.confirm(`¿Quitar ${name.trim() || 'esta materia'} de la carrera?`)) return;
+    update({ approvedSubjects: subjects.filter((_, i) => i !== position) });
+    addButton.current?.focus();
+  }
+
+  return (
+    <section className="study-editor" aria-labelledby={`${id}-title`}>
+      <div className="study-heading">
+        <h3 id={`${id}-title`}>Plan de estudios</h3>
+        <button type="button" className="btn btn-outline btn-small" onClick={removePlan}>Quitar plan</button>
+      </div>
+      <div className="study-plan-summary">
+        <PlanField id={`${id}-total`} label="Total de materias del plan" type="number"
+          min="1" step="1" inputMode="numeric" placeholder="Sin definir" value={plan.totalSubjects ?? ''}
+          onChange={event => update({ totalSubjects: event.target.value === '' ? null : Number(event.target.value) })}
+          error={progress.errors.totalSubjects}
+          hint={plan.totalSubjects == null ? 'Completá el total para mostrar el porcentaje.' : ''} />
+        <div role="status">
+          <StudyProgress plan={progress} degree={item.degree} />
+        </div>
+      </div>
+      <div className="study-heading">
+        <h4>Materias aprobadas</h4>
+        <button type="button" ref={addButton} className="btn btn-secondary btn-small" onClick={addSubject}>
+          Agregar materia
+        </button>
+      </div>
+      {subjects.length === 0 ? <p className="muted">Todavía no cargaste materias en esta carrera.</p> : (
+        <details ref={list}>
+          <summary>Editar materias ({subjects.length})</summary>
+          {subjects.map((subject, position) => {
+            const path = `approvedSubjects.${position}`;
+            return (
+              <fieldset key={position} className="study-row">
+                <legend className="visually-hidden">Materia {position + 1}</legend>
+                <PlanField id={`${id}-name-${position}`} label="Nombre de la materia" type="text"
+                  required value={subject.name} placeholder="Ej. Análisis Matemático I"
+                  onChange={event => changeSubject(position, { name: event.target.value })}
+                  error={errorFor(`${path}.name`, subject.name)} />
+                <PlanField id={`${id}-date-${position}`} label="Fecha de aprobación" type="date"
+                  required max={today} value={subject.approvedAt}
+                  onChange={event => changeSubject(position, { approvedAt: event.target.value })}
+                  error={errorFor(`${path}.approvedAt`, subject.approvedAt)} />
+                <button type="button" className="btn btn-small btn-danger-ghost"
+                  aria-label={`Quitar ${subject.name || 'materia ' + (position + 1)}`}
+                  onClick={() => removeSubject(position)}>Quitar</button>
+              </fieldset>
+            );
+          }).reverse()}
+        </details>
+      )}
+    </section>
+  );
+}

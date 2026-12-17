@@ -1,23 +1,19 @@
+import { maxPdfBytes } from '../../../../shared/pdf.mjs';
 import React from 'react';
 import { h, EmptyState, LoadingState, StatusMessage } from '../../components/ui.js';
-import { getAllContent, saveContent, uploadCvPdf } from '../../services/adminService.js';
-
-const resourceLabels = {
-  profile: 'Perfil',
-  experience: 'Experiencia',
-  education: 'Formacion',
-  skills: 'Habilidades',
-  projects: 'Proyectos',
-  achievements: 'Logros',
-  settings: 'Configuracion'
-};
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { getDraft, saveDraft } from '../../services/adminService.js';
+import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
+import { resourceLabels, formatDate } from '../../components/admin/PublishButton.jsx';
+import { StudyPlanEditor, emptyStudyPlan } from '../../components/admin/StudyPlanEditor.jsx';
+import { analyzeStudyPlan } from '../../../../shared/studyPlan.mjs';
 
 const resourceHelp = {
-  profile: 'Datos principales que aparecen en la presentacion publica.',
-  experience: 'Roles laborales, responsabilidades y tecnologias usadas.',
-  education: 'Estudios, cursos y formacion relevante.',
-  skills: 'Categorias de habilidades y herramientas.',
-  projects: 'Proyectos destacados con estado, tecnologias y enlaces.',
+  profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
+  experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
+  education: 'Agregá un plan de estudios a cada carrera para registrar las materias aprobadas. Los cursos pueden quedar sin plan.',
+  skills: 'Categorías de habilidades y herramientas.',
+  projects: 'El primer proyecto de la lista se destaca debajo de la presentación.',
   achievements: 'Certificaciones, logros e hitos verificables.',
   settings: 'Textos generales, contacto y disponibilidad del sitio.'
 };
@@ -25,53 +21,47 @@ const resourceHelp = {
 const fieldLabels = {
   name: 'Nombre',
   role: 'Rol profesional',
-  location: 'Ubicacion',
-  headline: 'Presentacion breve',
+  location: 'Ubicación',
+  headline: 'Presentación breve',
   summary: 'Resumen profesional',
-  primaryTechnologies: 'Tecnologias principales',
+  primaryTechnologies: 'Tecnologías principales',
   contact: 'Contacto',
   email: 'Email',
   linkedin: 'LinkedIn',
   github: 'GitHub',
-  cvPdf: 'CV PDF',
   company: 'Empresa',
   position: 'Puesto',
   period: 'Periodo',
   responsibilities: 'Responsabilidades',
-  technologies: 'Tecnologias',
-  institution: 'Institucion',
-  degree: 'Titulo o curso',
+  technologies: 'Tecnologías',
+  institution: 'Institución',
+  degree: 'Título o curso',
   details: 'Detalle',
-  category: 'Categoria',
-  items: 'Items',
-  description: 'Descripcion',
+  category: 'Categoría',
+  items: 'Ítems',
+  description: 'Descripción',
   githubUrl: 'URL GitHub',
   demoUrl: 'URL demo',
   status: 'Estado',
   image: 'Imagen',
-  title: 'Titulo',
+  title: 'Título',
   issuer: 'Emisor',
   date: 'Fecha',
-  siteTitle: 'Titulo del sitio',
-  heroSubtitle: 'Subtitulo principal',
-  aboutText: 'Texto sobre mi',
-  primaryButtonText: 'Texto del boton principal',
-  availability: 'Disponibilidad',
-  cvFileName: 'Nombre del archivo CV',
-  cvUrl: 'URL del CV',
-  cvUpdatedAt: 'Ultima actualizacion del CV'
+  siteTitle: 'Título del sitio',
+  heroSubtitle: 'Subtítulo principal',
+  aboutText: 'Texto sobre mí',
+  primaryButtonText: 'Texto del botón de contacto',
+  availability: 'Disponibilidad'
 };
 
 const fieldHelp = {
-  primaryTechnologies: 'Una tecnologia por linea. Se muestran como etiquetas en la portada.',
-  responsibilities: 'Una responsabilidad por linea. Evita frases demasiado largas.',
-  technologies: 'Una tecnologia por linea.',
-  items: 'Un item por linea.',
+  primaryTechnologies: 'Una tecnología por línea. Se incluyen en Habilidades si no figuran en otra categoría.',
+  responsibilities: 'Una responsabilidad por línea. Evita frases demasiado largas.',
+  technologies: 'Una tecnología por línea.',
+  items: 'Un item por línea.',
   githubUrl: 'Usa una URL completa, por ejemplo https://github.com/usuario/proyecto.',
   demoUrl: 'Usa una URL completa si el proyecto tiene demo publica.',
-  image: 'URL de imagen opcional para el proyecto.',
-  cvUrl: 'Normalmente se completa automaticamente al subir el PDF.',
-  cvUpdatedAt: 'Fecha tecnica actualizada por el sistema.'
+  image: 'URL de la captura del proyecto. Si la dejás vacía, aparece una ilustración.'
 };
 
 const placeholders = {
@@ -133,7 +123,6 @@ const templates = {
   }
 };
 
-const maxCvSizeBytes = 5 * 1024 * 1024;
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -169,11 +158,18 @@ function validateResource(resource, payload) {
 
   if (Array.isArray(payload)) {
     payload.forEach((item, index) => {
+      if (isEmptyObject(item)) return;
       required.forEach((field) => {
         if (!String(item?.[field] || '').trim()) {
           errors[`${index}.${field}`] = `${fieldLabel(field)} es obligatorio.`;
         }
       });
+      if (resource === 'education' && item.studyPlan) {
+        const plan = analyzeStudyPlan(item.studyPlan);
+        for (const [field, message] of Object.entries(plan.errors)) {
+          errors[`${index}.studyPlan.${field}`] = message;
+        }
+      }
     });
   } else {
     required.forEach((field) => {
@@ -207,7 +203,8 @@ function FormField({ fieldKey, value, onChange, error, path }) {
         'aria-describedby': describedBy,
         'aria-invalid': Boolean(error),
         placeholder: placeholders[fieldKey] || '',
-        onChange: (event) => onChange(event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))
+        onChange: (event) => onChange(event.target.value.split('\n')),
+        onBlur: () => onChange(value.map(item => item.trim()).filter(Boolean))
       }),
       help && h('small', { id: helpId, className: 'field-help' }, help),
       error && h('small', { id: errorId, className: 'field-error' }, error)
@@ -243,7 +240,7 @@ function FormField({ fieldKey, value, onChange, error, path }) {
   );
 }
 
-function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '' }) {
+function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '', hidden = [] }) {
   const safeValue = ensureObject(value);
 
   return h(
@@ -252,6 +249,7 @@ function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '' }) {
     ...Object.entries(safeValue).map(([key, fieldValue]) => {
       const path = pathPrefix ? `${pathPrefix}.${key}` : key;
 
+      if (hidden.includes(path) || ['cvUrl', 'cvPdf', 'cvUpdatedAt', 'cvFileName'].includes(key)) return null;
       if (fieldValue && typeof fieldValue === 'object' && !Array.isArray(fieldValue)) {
         return h(
           'fieldset',
@@ -261,6 +259,7 @@ function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '' }) {
             value: fieldValue,
             errors,
             pathPrefix: path,
+            hidden,
             onChange: (updated) => onChange({ ...safeValue, [key]: updated })
           })
         );
@@ -280,12 +279,20 @@ function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '' }) {
 
 function ArrayEditor({ resource, value, errors, onChange }) {
   const items = ensureArray(value);
-  const addItem = () => onChange([...items, clone(templates[resource] || {})]);
+  const education = resource === 'education';
+  const addItem = (withPlan = false) => {
+    const item = clone(templates[resource] || {});
+    if (withPlan) item.studyPlan = emptyStudyPlan();
+    onChange([...items, item]);
+    if (education) {
+      requestAnimationFrame(() => document.getElementById(`field-${items.length}-institution`)?.focus());
+    }
+  };
   const updateItem = (index, item) => onChange(items.map((entry, currentIndex) => (currentIndex === index ? item : entry)));
   const removeItem = (index) => {
-    const label = items[index]?.name || items[index]?.title || items[index]?.company || items[index]?.category || `Registro ${index + 1}`;
+    const label = items[index]?.degree || items[index]?.name || items[index]?.title || items[index]?.company || items[index]?.category || `Registro ${index + 1}`;
 
-    if (!window.confirm(`Eliminar "${label}"? Esta accion solo se confirma al guardar cambios.`)) return;
+    if (!window.confirm(`Eliminar "${label}"? La eliminación quedará en el borrador cuando guardes.`)) return;
 
     onChange(items.filter((_entry, currentIndex) => currentIndex !== index));
   };
@@ -296,8 +303,12 @@ function ArrayEditor({ resource, value, errors, onChange }) {
     h(
       'div',
       { className: 'admin-editor-toolbar' },
-      h('p', { className: 'muted' }, items.length ? `${items.length} registros en esta seccion.` : 'Todavia no hay registros.'),
-      h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: addItem }, `Agregar ${resourceLabels[resource] || 'registro'}`)
+      h('p', { className: 'muted' }, items.length ? `${items.length} ${items.length === 1 ? 'registro' : 'registros'} en esta sección.` : 'Todavía no hay registros.'),
+      education
+        ? h('div', { className: 'education-actions' },
+          h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: () => addItem(true) }, 'Agregar carrera'),
+          h('button', { className: 'btn btn-outline btn-small', type: 'button', onClick: () => addItem() }, 'Agregar curso'))
+        : h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: () => addItem() }, `Agregar ${resourceLabels[resource] || 'registro'}`)
     ),
     items.length
       ? items.map((item, index) =>
@@ -307,280 +318,228 @@ function ArrayEditor({ resource, value, errors, onChange }) {
           h(
             'div',
             { className: 'admin-edit-card-header' },
-            h('strong', null, item.name || item.title || item.company || item.category || `Registro ${index + 1}`),
+            h('strong', null, item.name || item.title || item.company || item.category || item.degree || `Registro ${index + 1}`),
             h('button', { className: 'btn btn-outline btn-small btn-danger-ghost', type: 'button', onClick: () => removeItem(index) }, 'Eliminar')
           ),
           h(ObjectEditor, {
             value: item,
             errors,
+            hidden: education ? [`${index}.studyPlan`] : [],
             pathPrefix: String(index),
+            onChange: (updated) => updateItem(index, updated)
+          }),
+          education && h(StudyPlanEditor, {
+            item, index, errors,
             onChange: (updated) => updateItem(index, updated)
           })
         )
       )
-      : h(EmptyState, { title: 'Sin registros', message: 'Agrega el primer registro para completar esta seccion.' })
+      : h(EmptyState, { title: 'Sin registros', message: 'Agregá el primer registro para completar esta sección.' })
   );
 }
 
-function SettingsCvUpload({ settings, onUploaded }) {
-  const inputRef = React.useRef(null);
-  const [file, setFile] = React.useState(null);
-  const [status, setStatus] = React.useState({ loading: false, error: '', success: '' });
-  const cvUrl = settings?.cvUrl || settings?.cvPdf || '';
-  const cvFileName = settings?.cvFileName || (cvUrl ? cvUrl.split('/').filter(Boolean).pop() : '');
-
-  const validateFile = (selectedFile) => {
-    if (!selectedFile) {
-      return 'Selecciona un archivo PDF antes de subirlo.';
-    }
-
-    const hasPdfExtension = selectedFile.name.toLowerCase().endsWith('.pdf');
-    const hasPdfType = selectedFile.type === 'application/pdf';
-
-    if (!hasPdfExtension || !hasPdfType) {
-      return 'El archivo debe ser un PDF valido.';
-    }
-
-    if (selectedFile.size > maxCvSizeBytes) {
-      return 'El archivo no debe superar los 5 MB.';
-    }
-
-    return '';
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    const validationError = validateFile(file);
-    if (validationError) {
-      setStatus({ loading: false, error: validationError, success: '' });
+function SettingsCvUpload({ settings, file, onChange }) {
+  const [error, setError] = React.useState('');
+  const select = event => {
+    const selected = event.target.files?.[0];
+    if (!selected) return;
+    if (selected.type !== 'application/pdf' || !selected.name.toLowerCase().endsWith('.pdf') || selected.size > maxPdfBytes) {
+      event.target.value = '';
+      setError('Seleccioná un archivo PDF de hasta 5 MiB.');
       return;
     }
-
-    if (!window.confirm('Reemplazar el CV actual por este PDF?')) return;
-
-    setStatus({ loading: true, error: '', success: '' });
-
-    try {
-      const updatedSettings = await uploadCvPdf(file);
-      onUploaded(updatedSettings);
-      setFile(null);
-      if (inputRef.current) {
-        inputRef.current.value = '';
-      }
-      setStatus({ loading: false, error: '', success: 'CV actualizado correctamente.' });
-    } catch (error) {
-      setStatus({ loading: false, error: error.message || 'No se pudo subir el CV.', success: '' });
-    }
+    setError('');
+    onChange(selected);
   };
 
   return h(
     'fieldset',
     { className: 'admin-fieldset admin-cv-section' },
     h('legend', null, 'CV en PDF'),
-    h('p', { className: 'muted' }, 'Subi un PDF de hasta 5 MB. Al confirmar, el boton Descargar CV usara este archivo.'),
-    cvUrl && h(
-      'div',
-      { className: 'admin-current-cv' },
-      h('div', null, h('strong', null, 'Archivo actual'), h('span', null, cvFileName || 'CV cargado')),
-      h(
-        'div',
-        { className: 'admin-cv-links' },
-        h('a', { className: 'btn btn-secondary btn-small', href: cvUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Ver CV actual'),
-        h('a', { className: 'btn btn-outline btn-small', href: cvUrl, download: true }, 'Descargar')
-      )
-    ),
-    settings?.cvUpdatedAt && h('p', { className: 'admin-cv-updated muted' }, `Ultima actualizacion: ${new Date(settings.cvUpdatedAt).toLocaleString()}`),
-    h(StatusMessage, { tone: 'danger' }, status.error),
-    h(StatusMessage, { tone: 'success' }, status.success),
-    h(
-      'form',
-      { className: 'admin-cv-upload', onSubmit: handleSubmit },
-      h(
-        'label',
-        { className: 'form-label' },
-        h('span', null, 'Archivo PDF'),
-        h('input', {
-          ref: inputRef,
-          className: 'form-control',
-          type: 'file',
-          accept: 'application/pdf,.pdf',
-          disabled: status.loading,
-          onChange: (event) => {
-            setFile(event.target.files?.[0] || null);
-            setStatus({ loading: false, error: '', success: '' });
-          }
-        }),
-        h('small', { className: 'field-help' }, 'Solo PDF. Tamano maximo: 5 MB.')
+    h('p', { className: 'muted' }, 'El archivo se guarda junto con el borrador. Podés descargarlo en la vista previa.'),
+    settings.cvUrl && h('p', null, 'PDF guardado', settings.cvUpdatedAt && ` el ${formatDate(settings.cvUpdatedAt)}`),
+    h(StatusMessage, { tone: 'danger' }, error),
+    h('div', { className: 'admin-cv-upload' },
+      !file && h('label', { className: 'form-label' },
+        h('span', null, 'Archivo PDF de hasta 5 MiB'),
+        h('input', { className: 'form-control', type: 'file', accept: 'application/pdf,.pdf', onChange: select })
       ),
-      h('button', { className: 'btn', type: 'submit', disabled: status.loading }, status.loading ? 'Subiendo...' : 'Subir CV')
+      file && h('strong', { className: 'selected-file' }, `Por guardar · ${file.name}`),
+      file && h('button', { type: 'button', className: 'btn btn-outline', onClick: () => onChange(null) }, 'Cancelar selección')
     )
   );
 }
 
-function ResourceEditor({ resource, value, errors, onChange }) {
-  return Array.isArray(value)
-    ? h(ArrayEditor, { resource, value, errors, onChange })
-    : h(ObjectEditor, { value, errors, onChange });
+function ResourceEditor({ resource, data, errors, onChange }) {
+  const value = data[resource];
+  if (Array.isArray(value)) return h(ArrayEditor, { resource, value, errors, onChange });
+  // Home da prioridad a Configuración. Ocultamos los valores de respaldo que esta reemplaza.
+  const settings = data.settings || {};
+  const hidden = resource === 'profile' ? [
+    settings.heroSubtitle && 'headline',
+    settings.aboutText && 'summary',
+    ...['email', 'linkedin', 'github'].filter(key => settings[key]).map(key => `contact.${key}`)
+  ] : [];
+  if (value?.contact && Object.keys(value.contact).every(key => key === 'cvPdf' || hidden.includes(`contact.${key}`))) {
+    hidden.push('contact');
+  }
+  return h(ObjectEditor, { value, errors, onChange, hidden });
 }
 
 export function AdminContent({ initialResource = 'profile' }) {
-  const [state, setState] = React.useState({ loading: true, data: null, originalData: null, error: '', success: '' });
-  const [active, setActive] = React.useState(initialResource);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dirty = useOutletContext();
+  const returned = location.state?.section;
+  const [active, setActive] = React.useState(Object.hasOwn(resourceLabels, returned) ? returned : initialResource);
+  const [draft, setDraft] = React.useState(null);
+  const [data, setData] = React.useState(null);
+  const [file, setFile] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [errors, setErrors] = React.useState({});
+  const [message, setMessage] = React.useState(null);
 
-  const loadContent = React.useCallback(() => {
-    setState((current) => ({ ...current, loading: true, error: '', success: '' }));
+  const applyDraft = React.useCallback((snapshot, success) => {
+    setDraft(snapshot);
+    setData(snapshot.content);
+    setFile(null);
     setErrors({});
-
-    getAllContent()
-      .then((data) => setState({ loading: false, data, originalData: clone(data), error: '', success: '' }))
-      .catch((error) => setState({ loading: false, data: null, originalData: null, error: error.message, success: '' }));
+    setMessage(success ? { tone: 'success', text: success } : null);
   }, []);
 
-  React.useEffect(() => {
-    loadContent();
-  }, [loadContent]);
+  const loadContent = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      applyDraft(await getDraft());
+    } catch (error) {
+      setMessage({ tone: 'danger', text: error.message });
+    } finally {
+      setLoading(false);
+    }
+  }, [applyDraft]);
+
+  React.useEffect(() => { loadContent(); }, [loadContent]);
+
+  const modified = data ? Object.keys(resourceLabels).filter(key =>
+    JSON.stringify(data[key]) !== JSON.stringify(draft.content[key])
+  ) : [];
+  const unsaved = file && !modified.includes('settings') ? [...modified, 'settings'] : modified;
+  const hasChanges = unsaved.length > 0;
 
   React.useEffect(() => {
-    setActive((current) => (current === initialResource ? current : initialResource));
-    setErrors({});
-  }, [initialResource]);
+    dirty.current = hasChanges;
+    const warn = event => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    if (hasChanges) window.addEventListener('beforeunload', warn);
+    return () => {
+      dirty.current = false;
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [hasChanges, dirty]);
 
-  const hasChanges = React.useMemo(() => {
-    if (!state.data || !state.originalData) return false;
-    return JSON.stringify(state.data[active]) !== JSON.stringify(state.originalData[active]);
-  }, [active, state.data, state.originalData]);
-
-  const updateResource = (resource, value) => {
-    setState((current) => ({
-      ...current,
-      data: { ...current.data, [resource]: value },
-      success: '',
-      error: ''
-    }));
-    setErrors({});
-  };
-
-  const commitSavedResource = (resource, value) => {
-    setState((current) => ({
-      ...current,
-      data: { ...current.data, [resource]: value },
-      originalData: { ...current.originalData, [resource]: clone(value) },
-      success: `${resourceLabels[resource]} actualizado correctamente.`,
-      error: ''
-    }));
-    setErrors({});
-  };
-
-  const changeTab = (resource) => {
-    if (resource === active) return;
-    if (hasChanges && !window.confirm('Hay cambios sin guardar en esta seccion. Cambiar de seccion sin guardar?')) return;
+  function changeTab(resource) {
     setActive(resource);
     setErrors({});
-  };
+    setMessage(null);
+  }
 
-  const cancelActive = () => {
-    if (!hasChanges) return;
-    if (!window.confirm('Descartar los cambios no guardados de esta seccion?')) return;
-    updateResource(active, clone(state.originalData[active]));
-    setState((current) => ({ ...current, success: 'Cambios descartados.', error: '' }));
-  };
+  function saveError(text) {
+    setMessage({ tone: 'danger', text });
+    window.scrollTo(0, 0);
+  }
 
-  const saveActive = async () => {
-    const nextPayload = Array.isArray(state.data[active])
-      ? state.data[active].filter((item) => !isEmptyObject(item))
-      : state.data[active];
-    const nextErrors = validateResource(active, nextPayload);
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      setState((current) => ({ ...current, error: 'Revisa los campos marcados antes de guardar.', success: '' }));
-      return;
+  async function save() {
+    const changes = {};
+    for (const resource of modified) {
+      const payload = data[resource];
+      const nextErrors = validateResource(resource, payload);
+      if (Object.keys(nextErrors).length) {
+        setActive(resource);
+        setErrors(nextErrors);
+        saveError(`Revisá los campos marcados en ${resourceLabels[resource]}.`);
+        requestAnimationFrame(() => document.querySelector('.cv-editor [aria-invalid="true"]')?.focus());
+        return;
+      }
+      changes[resource] = Array.isArray(payload) ? payload.filter(item => !isEmptyObject(item)) : payload;
     }
 
     setSaving(true);
-    setState((current) => ({ ...current, error: '', success: '' }));
-
+    setMessage(null);
     try {
-      const saved = await saveContent(active, nextPayload);
-      setState((current) => ({
-        ...current,
-        data: { ...current.data, [active]: saved },
-        originalData: { ...current.originalData, [active]: clone(saved) },
-        success: `${resourceLabels[active]} guardado correctamente.`,
-        error: ''
-      }));
-      setErrors({});
+      applyDraft(await saveDraft(changes, draft.revision, file), 'Borrador guardado. La portada sigue igual.');
+      window.scrollTo(0, 0);
     } catch (error) {
-      setState((current) => ({ ...current, error: error.message || 'No se pudo guardar. Revisa la conexion e intenta de nuevo.', success: '' }));
+      saveError(error.message);
     } finally {
       setSaving(false);
     }
-  };
-
-  if (state.loading) {
-    return h(LoadingState, { title: 'Cargando contenido', message: 'Consultando los datos guardados en MongoDB.' });
   }
 
-  if (!state.data) {
-    return h(
-      'section',
-      null,
-      h(StatusMessage, { tone: 'danger' }, state.error || 'No se pudo cargar el contenido.'),
-      h('button', { className: 'btn btn-secondary', type: 'button', onClick: loadContent }, 'Reintentar')
-    );
+  function confirmDiscard() {
+    return !hasChanges || window.confirm('¿Descartar los cambios sin guardar de todas las secciones?');
   }
+
+  if (loading) return h(LoadingState, { title: 'Cargando borrador' });
+  if (!draft) return h('section', null,
+    h(StatusMessage, { tone: 'danger' }, message?.text),
+    h('button', { className: 'btn btn-secondary', type: 'button', onClick: loadContent }, 'Reintentar')
+  );
 
   return h(
     'section',
-    null,
-    h(
-      'div',
-      { className: 'admin-page-title' },
-      h('div', null, h('h1', null, resourceLabels[active] || 'Contenido'), h('p', null, resourceHelp[active] || 'Edita la informacion visible del CV.')),
-      h('span', { className: `status-pill ${hasChanges ? 'status-dirty' : 'status-saved'}` }, hasChanges ? 'Cambios sin guardar' : 'Actualizado')
-    ),
-    h(StatusMessage, { tone: 'danger' }, state.error),
-    h(StatusMessage, { tone: 'success' }, state.success),
+    { className: 'cv-editor' },
+    h(DraftToolbar, {
+      draft, unsaved, saving,
+      onSave: save,
+      onPreview: () => navigate('/admin/preview', { state: { from: location.pathname, section: active } }),
+      onPublished: result => applyDraft(result, 'CV publicado. Los cambios ya están visibles en la portada.')
+    }),
+    message && h(StatusMessage, { tone: message.tone }, message.text),
     h(
       'div',
       { className: 'admin-tabs', role: 'tablist', 'aria-label': 'Secciones editables' },
-      ...Object.keys(resourceLabels).map((resource) =>
-        h(
-          'button',
-          {
-            key: resource,
-            type: 'button',
-            role: 'tab',
-            'aria-selected': active === resource,
-            className: active === resource ? 'active' : '',
-            onClick: () => changeTab(resource)
-          },
-          resourceLabels[resource]
-        )
+      ...Object.keys(resourceLabels).map(resource =>
+        h('button', {
+          key: resource,
+          type: 'button',
+          role: 'tab',
+          'aria-selected': active === resource,
+          className: active === resource ? 'active' : '',
+          onClick: () => changeTab(resource)
+        }, resourceLabels[resource], unsaved.includes(resource) && h('span', { 'aria-label': 'sin guardar' }, ' •'))
       )
     ),
+    h('div', { className: 'admin-page-title' },
+      h('div', null, h('h1', null, resourceLabels[active]), h('p', null, resourceHelp[active]))
+    ),
     h(
-      'article',
-      { className: 'admin-panel' },
+      'fieldset',
+      { className: 'admin-panel', disabled: saving },
       active === 'settings' && h(SettingsCvUpload, {
-        settings: state.data.settings,
-        onUploaded: (updatedSettings) => commitSavedResource('settings', updatedSettings)
+        settings: data.settings,
+        file,
+        onChange: selected => { setFile(selected); setMessage(null); }
       }),
       h(ResourceEditor, {
-        resource: active,
-        value: state.data[active],
-        errors,
-        onChange: (value) => updateResource(active, value)
+        key: active, resource: active, data, errors,
+        onChange: value => {
+          setData(current => ({ ...current, [active]: value }));
+          if (Object.keys(errors).length) setErrors(validateResource(active, value));
+          setMessage(null);
+        }
       }),
-      h(
-        'div',
-        { className: 'admin-save-row' },
-        h('button', { className: 'btn', type: 'button', disabled: saving || !hasChanges, onClick: saveActive }, saving ? 'Guardando...' : 'Guardar cambios'),
-        h('button', { className: 'btn btn-secondary', type: 'button', disabled: saving || !hasChanges, onClick: cancelActive }, 'Cancelar cambios'),
-        h('button', { className: 'btn btn-outline', type: 'button', disabled: saving, onClick: loadContent }, 'Recargar datos')
+      h('div', { className: 'admin-save-row' },
+        h('button', {
+          type: 'button', className: 'btn btn-secondary', disabled: !hasChanges,
+          onClick: () => { if (confirmDiscard()) applyDraft(draft); }
+        }, 'Descartar cambios sin guardar'),
+        h('button', {
+          type: 'button', className: 'btn btn-outline',
+          onClick: () => { if (confirmDiscard()) loadContent(); }
+        }, 'Recargar datos')
       )
     )
   );

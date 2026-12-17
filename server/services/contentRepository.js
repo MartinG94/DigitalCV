@@ -1,5 +1,7 @@
-const ContentResource = require('../models/ContentResource');
-const { requireMongoConnection } = require('../config/mongodb');
+const { isDeepStrictEqual } = require('node:util');
+const { database } = require('../config/database');
+const { contentError, validateChanges } = require('./contentValidation');
+const { stagePdf, storePdf, loadPdf } = require('./pdfRepository');
 
 const resources = {
   profile: 'profile.json',
@@ -11,56 +13,158 @@ const resources = {
   settings: 'settings.json'
 };
 
-function createNotFoundError(resource) {
-  const error = new Error(
-    resource
-      ? `Recurso ${resource} no encontrado en MongoDB. Ejecuta npm run migrate:json para importar los JSON existentes.`
-      : 'Recurso no encontrado.'
-  );
-  error.status = 404;
-  return error;
+const names = Object.keys(resources);
+const pdfUrl = '/api/cv/download';
+
+function serialize(content) {
+  const json = JSON.stringify(content);
+  if (Buffer.byteLength(json) > 1024 * 1024) throw contentError(413, 'El contenido del CV supera 1 MiB.');
+  return json;
 }
 
-function assertResource(resource) {
-  if (!resources[resource]) {
-    throw createNotFoundError();
+function pdfFields(settings) {
+  if (/^https?:\/\//i.test(settings?.cvUrl)) {
+    return { cvUrl: settings.cvUrl, cvFileName: settings.cvFileName, cvUpdatedAt: settings.cvUpdatedAt };
   }
+  return { cvUrl: '', cvFileName: '', cvUpdatedAt: null };
 }
 
-async function readResource(resource) {
-  assertResource(resource);
-  requireMongoConnection();
+function revisionConflict() {
+  return contentError(409, 'El borrador cambió en otra sesión. Recargá los datos y revisá los cambios antes de continuar.');
+}
 
-  const document = await ContentResource.findOne({ resource }).select('value -_id').lean();
-
-  if (!document) {
-    throw createNotFoundError(resource);
+function checkRevision(expected, current) {
+  if (!Number.isSafeInteger(expected) || expected < 1) {
+    throw contentError(400, 'Indicá la revisión del borrador.');
   }
-
-  return document.value;
+  if (expected !== current) throw revisionConflict();
 }
 
-async function writeResource(resource, data) {
-  assertResource(resource);
-  requireMongoConnection();
+function describe(row) {
+  if (!row) throw contentError(404, 'Falta inicializar el contenido. Ejecutá npm run migrate:json.');
+  const content = JSON.parse(row.draft);
+  const published = JSON.parse(row.published);
+  return {
+    content, revision: row.revision, savedAt: row.saved_at, publishedAt: row.published_at,
+    hasPublished: Boolean(published),
+    changedResources: names.filter(key => !isDeepStrictEqual(content[key], published?.[key])
+      || (key === 'settings' && row.draft_pdf !== row.published_pdf))
+  };
+}
 
-  await ContentResource.updateOne(
-    { resource },
-    { $set: { value: data } },
-    { upsert: true, runValidators: true }
+async function readState() {
+  const db = await database();
+  return (await db.execute('SELECT * FROM cv_publications WHERE id = 1')).rows[0];
+}
+
+async function readDraft() {
+  return describe(await readState());
+}
+
+async function readPublished() {
+  const db = await database();
+  const { rows } = await db.execute('SELECT published FROM cv_publications WHERE id = 1');
+  if (!rows[0]?.published) throw contentError(404, 'El CV todavía no está publicado.');
+  return JSON.parse(rows[0].published);
+}
+
+// La revisión en el WHERE protege de escrituras entre la validación y el guardado,
+// aunque el editor y el publicador lleguen a distintas instancias de Vercel.
+async function updateState(sql, args, attachingPdf = false) {
+  const db = await database();
+  const { rows } = await db.execute({ sql, args });
+  if (!rows.length && attachingPdf) {
+    throw contentError(409, 'El borrador cambió o la carga del PDF venció. Revisá los cambios y volvé a guardar.');
+  }
+  if (!rows.length) throw revisionConflict();
+  return describe(rows[0]);
+}
+
+async function stageDraftPdf(revision, bytes) {
+  const current = await readState();
+  checkRevision(revision, current?.revision);
+  return stagePdf(bytes, revision);
+}
+
+async function saveDraft(changes, revision, file, prefixId) {
+  const keys = Object.keys(changes || {});
+  if (keys.some(key => !names.includes(key))) throw contentError(404, 'Recurso no encontrado.');
+  if (!keys.length && !file) throw contentError(400, 'No hay cambios para guardar.');
+  if (prefixId !== undefined && !file) throw contentError(400, 'Falta la parte final del PDF.');
+  const values = await validateChanges(changes, keys, { skipEmptyRows: true });
+  const current = await readDraft();
+  if (revision !== undefined) checkRevision(revision, current.revision);
+  const draft = { ...current.content, ...values };
+  const savedAt = new Date().toISOString();
+  const previous = current.content.settings || {};
+  if (file && !draft.settings) throw contentError(400, 'Primero completá la configuración.');
+  if (draft.settings) {
+    Object.assign(draft.settings, file
+      ? { cvUrl: pdfUrl, cvFileName: 'cv.pdf', cvUpdatedAt: savedAt }
+      : { cvUrl: previous.cvUrl, cvFileName: previous.cvFileName, cvUpdatedAt: previous.cvUpdatedAt });
+  }
+  const json = serialize(draft);
+  const pdf = file ? await storePdf(file, current.revision, prefixId) : null;
+  // Comprobar las partes y vincularlas en la misma escritura, incluso si otra
+  // instancia limpió una carga temporaria después de validar el archivo.
+  return updateState(
+    `UPDATE cv_publications SET revision = revision + 1, draft = ?, saved_at = ?, draft_pdf = COALESCE(?, draft_pdf)
+     WHERE id = 1 AND revision = ?
+       AND NOT EXISTS (
+         SELECT 1 FROM json_each(?) AS part
+         LEFT JOIN cv_pdf_parts AS stored ON stored.id = part.value
+         WHERE stored.id IS NULL
+       ) RETURNING *`,
+    [json, savedAt, pdf, current.revision, pdf], Boolean(pdf)
   );
-
-  return data;
 }
 
-async function readAllResources(resourceNames = Object.keys(resources)) {
-  const entries = await Promise.all(resourceNames.map(async (resource) => [resource, await readResource(resource)]));
-  return Object.fromEntries(entries);
+async function publishDraft(revision) {
+  const row = await readState();
+  const draft = describe(row);
+  checkRevision(revision, draft.revision);
+  if (!draft.changedResources.length) throw contentError(409, 'El CV ya está publicado sin cambios pendientes.');
+  await validateChanges(draft.content, names);
+  if (draft.content.settings.cvUrl === pdfUrl && !(await loadPdf(row.draft_pdf))) {
+    throw contentError(409, 'Falta el PDF del borrador. Volvé a cargarlo antes de publicar.');
+  }
+  return updateState(
+    `UPDATE cv_publications SET revision = revision + 1, published = draft, published_pdf = draft_pdf, published_at = ?
+     WHERE id = 1 AND revision = ? RETURNING *`,
+    [new Date().toISOString(), revision]
+  );
 }
 
-module.exports = {
-  resources,
-  readAllResources,
-  readResource,
-  writeResource
-};
+async function readPdf(revision) {
+  const db = await database();
+  const preview = revision !== undefined;
+  const { rows } = await db.execute(preview
+    ? 'SELECT revision, draft_pdf AS pdf FROM cv_publications WHERE id = 1'
+    : 'SELECT published_pdf AS pdf FROM cv_publications WHERE id = 1');
+  if (preview) checkRevision(revision, rows[0]?.revision);
+  const pdf = await loadPdf(rows[0]?.pdf);
+  if (!pdf) throw contentError(404, 'CV PDF no encontrado.');
+  return pdf;
+}
+
+async function importDraft(seed, overwrite) {
+  const db = await database();
+  const existing = await readState();
+  if (!existing) {
+    const draft = await validateChanges(seed, names);
+    draft.settings = { ...draft.settings, ...pdfFields(draft.settings) };
+    const result = await db.execute({
+      sql: `INSERT INTO cv_publications(id, revision, draft, saved_at) VALUES (1, 1, ?, ?)
+            ON CONFLICT(id) DO NOTHING`,
+      args: [serialize(draft), new Date().toISOString()]
+    });
+    return result.rowsAffected ? 'inserted' : 'skipped';
+  }
+  const { content, revision } = describe(existing);
+  const changes = Object.fromEntries(Object.entries(seed).filter(([name]) => overwrite || !content[name]));
+  if (!Object.keys(changes).length) return 'skipped';
+  await saveDraft(changes, revision);
+  return 'updated';
+}
+
+module.exports = { resources, importDraft, readPublished, readDraft, saveDraft, publishDraft, readPdf, stageDraftPdf };

@@ -33,7 +33,6 @@ export function AuthProvider({ children }) {
         return data;
       },
       logout: async () => {
-        clearToken();
         await logoutAdmin().catch(() => null);
         setState({ status: 'anonymous', user: null });
       }

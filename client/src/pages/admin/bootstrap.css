@@ -1,0 +1,2 @@
+/* Mantener los controles del editor por debajo de los estilos propios. */
+@import "bootstrap/dist/css/bootstrap.min.css" layer(bootstrap);

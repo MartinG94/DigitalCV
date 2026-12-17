@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const { EducationCard } = require('../client/src/components/Cards.js');
+const { analyzeStudyPlan, todayInArgentina } = require('../shared/studyPlan.mjs');
+const { validateChanges } = require('../server/services/contentValidation');
+
+const degree = { institution: 'Instituto de prueba', degree: 'Sistemas' };
+const subject = { name: 'Álgebra I', approvedAt: '2024-02-29' };
+
+function card(studyPlan) {
+  return renderToStaticMarkup(React.createElement(EducationCard, { item: { ...degree, studyPlan } }));
+}
+
+test('la ficha calcula el porcentaje en español y ordena las aprobaciones por fecha sin cambiar el día', () => {
+  const approvedSubjects = Array.from({ length: 13 }, (_, i) => ({
+    name: `Materia ${i + 1}`, approvedAt: `2024-03-${String(i + 1).padStart(2, '0')}`
+  }));
+  const html = card({ totalSubjects: 40, approvedSubjects });
+  assert.match(html, /13 de 40 materias aprobadas/);
+  assert.match(html, /32,5 %/);
+  assert.match(html, /<progress[^>]*max="40"[^>]*value="13"/);
+  assert.match(html, /<time dateTime="2024-03-13">13\/03\/2024<\/time>/i);
+  assert.ok(html.indexOf('Materia 13') < html.indexOf('Materia 12'));
+  assert.equal(approvedSubjects[0].name, 'Materia 1');
+});
+
+test('un curso queda sin medidor y las carreras contemplan 0 %, 100 % y total desconocido', () => {
+  assert.doesNotMatch(card(), /<progress|aprobada|%/);
+  assert.match(card({ totalSubjects: 40, approvedSubjects: [] }), /0 de 40 materias aprobadas.*0 %/);
+  assert.match(card({ totalSubjects: 1, approvedSubjects: [subject] }), /1 de 1 materia aprobada.*100 %/);
+  for (const totalSubjects of [null, undefined, 0]) {
+    const html = card({ totalSubjects, approvedSubjects: [subject] });
+    assert.match(html, /1 materia aprobada/);
+    assert.match(html, /Álgebra I/);
+    assert.doesNotMatch(html, /<progress|%|NaN/);
+  }
+});
+
+test('una fila a medio cargar o repetida no aumenta el avance', () => {
+  const plan = analyzeStudyPlan({
+    totalSubjects: 4, approvedSubjects: [
+      subject, { ...subject, name: '  ALGEBRA   i ', approvedAt: '2024-04-01' },
+      { ...subject, name: '   ' }, { name: 'Pendiente', approvedAt: '' }
+    ]
+  });
+  assert.equal(plan.percentage, 25);
+  assert.deepEqual(plan.approvedSubjects, [subject]);
+  assert.deepEqual(Object.keys(plan.errors), [
+    'approvedSubjects.1.name', 'approvedSubjects.2.name', 'approvedSubjects.3.approvedAt'
+  ]);
+});
+
+test('la fecha debe ser real y no superar el día de carga', () => {
+  assert.equal(todayInArgentina(new Date('2026-01-01T02:59:59Z')), '2025-12-31');
+  assert.equal(todayInArgentina(new Date('2026-01-01T03:00:00Z')), '2026-01-01');
+  for (const approvedAt of ['2023-02-29', '2024-04-31', '2024-03-01', '2024-2-1', '29/02/2024', null, 2024]) {
+    const plan = analyzeStudyPlan({ totalSubjects: 5, approvedSubjects: [{ ...subject, approvedAt }] }, '2024-02-29');
+    assert.ok(plan.errors['approvedSubjects.0.approvedAt']);
+    assert.equal(plan.percentage, 0);
+  }
+  assert.equal(analyzeStudyPlan({ totalSubjects: 5, approvedSubjects: [subject] }, '2024-02-29').percentage, 20);
+});
+
+test('el servidor valida el plan, elimina espacios sobrantes y descarta porcentajes recibidos', async () => {
+  const approvedSubjects = [{ ...subject, name: '  Álgebra    I ' }];
+  const validate = studyPlan => validateChanges({ education: [{ ...degree, studyPlan }] }, ['education']);
+  for (const totalSubjects of [0, -1, 1.5, '40', true, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(validate({ totalSubjects, approvedSubjects }), { status: 400 });
+  }
+  for (const invalid of [null, [], 'plan', { approvedSubjects: 'texto' }, { approvedSubjects: [null] }]) {
+    await assert.rejects(validate(invalid), { status: 400 });
+  }
+  const saved = await validate({ totalSubjects: null, approvedSubjects, percentage: 99 });
+  assert.deepEqual(saved.education[0].studyPlan, { totalSubjects: null, approvedSubjects: [subject] });
+});

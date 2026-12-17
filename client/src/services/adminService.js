@@ -1,11 +1,12 @@
+import { pdfPartBytes } from '../../../shared/pdf.mjs';
 import { getToken } from './authService.js';
 
 const defaultTimeout = 8000;
 
-async function requestJson(url, options = {}) {
+async function request(url, { asPdf, timeout = defaultTimeout, ...options } = {}) {
   const token = getToken();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeout || defaultTimeout);
+  const timer = setTimeout(() => controller.abort(), timeout);
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
   let response;
@@ -29,8 +30,10 @@ async function requestJson(url, options = {}) {
     networkError.isNetworkError = true;
     throw networkError;
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timer);
   }
+
+  if (response.ok && asPdf) return response.blob();
 
   const data = await response.json().catch(() => ({}));
 
@@ -45,32 +48,40 @@ async function requestJson(url, options = {}) {
   return data;
 }
 
-export function getAllContent() {
-  return requestJson('/api/admin/content');
+export function getDraft() {
+  return request('/api/admin/draft');
 }
 
-export function saveContent(resource, payload) {
-  return requestJson(`/api/admin/content/${resource}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload)
-  });
+export async function saveDraft(changes, revision, file) {
+  if (!file) return request('/api/admin/draft', { method: 'PUT', body: JSON.stringify({ changes, revision }) });
+
+  const payload = { changes, revision };
+  if (file.size > pdfPartBytes) {
+    const first = new FormData();
+    first.append('revision', String(revision));
+    first.append('cv', file.slice(0, pdfPartBytes, 'application/pdf'), 'cv.pdf');
+    const upload = await request('/api/admin/draft/cv/part', { method: 'POST', body: first, timeout: 30000 });
+    payload.prefixId = upload.prefixId;
+    file = file.slice(pdfPartBytes, file.size, 'application/pdf');
+  }
+  const form = new FormData();
+  form.append('payload', JSON.stringify(payload));
+  form.append('cv', file, 'cv.pdf');
+  return request('/api/admin/draft', { method: 'PUT', body: form, timeout: 30000 });
 }
 
-export function uploadCvPdf(file) {
-  const formData = new FormData();
-  formData.append('cv', file);
+export function getDraftPdf(revision) {
+  return request(`/api/admin/draft/cv?revision=${revision}`, { asPdf: true, timeout: 30000 });
+}
 
-  return requestJson('/api/admin/settings/cv', {
-    method: 'POST',
-    body: formData,
-    timeout: 30000
-  });
+export function publishDraft(revision) {
+  return request('/api/admin/publish', { method: 'POST', body: JSON.stringify({ revision }) });
 }
 
 export function getStatsSummary() {
-  return requestJson('/api/admin/metrics/summary');
+  return request('/api/admin/metrics/summary');
 }
 
 export function getRecentEvents(limit = 50) {
-  return requestJson(`/api/admin/metrics/recent?limit=${limit}`);
+  return request(`/api/admin/metrics/recent?limit=${limit}`);
 }

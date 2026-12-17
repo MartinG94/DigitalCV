@@ -1,3 +1,4 @@
+import React from 'react';
 import { h } from '../ui.js';
 import { ThemeToggle } from '../ThemeToggle.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -8,14 +9,16 @@ const items = [
   ['Resumen', '/admin'],
   ['Contenido', '/admin/content'],
   ['Proyectos', '/admin/projects'],
-  ['Estadisticas', '/admin/stats'],
-  ['Configuracion', '/admin/settings']
+  ['Estadísticas', '/admin/stats'],
+  ['Configuración', '/admin/settings']
 ];
 
 export function AdminLayout() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const dirty = React.useRef(false);
+  const canLeave = () => !dirty.current || window.confirm('Hay cambios sin guardar. ¿Salir del editor y descartarlos?');
 
   return h(
     'div',
@@ -35,7 +38,7 @@ export function AdminLayout() {
               type: 'button',
               className: location.pathname === href ? 'active' : '',
               'aria-current': location.pathname === href ? 'page' : undefined,
-              onClick: () => navigate(href)
+              onClick: () => { if (canLeave()) navigate(href); }
             },
             label
           )
@@ -60,6 +63,7 @@ export function AdminLayout() {
               className: 'btn btn-small',
               type: 'button',
               onClick: async () => {
+                if (!canLeave()) return;
                 await auth.logout();
                 navigate('/admin/login', { replace: true });
               }
@@ -68,7 +72,7 @@ export function AdminLayout() {
           )
         )
       ),
-      h('main', { className: 'admin-content' }, h(ErrorBoundary, { resetKey: location.pathname }, h(Outlet)))
+      h('main', { className: 'admin-content' }, h(ErrorBoundary, { resetKey: location.pathname }, h(Outlet, { context: dirty })))
     )
   );
 }

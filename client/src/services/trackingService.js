@@ -1,4 +1,6 @@
 export function trackEvent(event) {
+  if (window.location.pathname.toLowerCase().startsWith('/admin')) return Promise.resolve(null);
+
   const payload = {
     path: window.location.pathname + window.location.hash,
     ...event

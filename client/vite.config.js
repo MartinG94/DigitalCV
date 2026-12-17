@@ -19,6 +19,17 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // El núcleo y el renderizador se almacenan en caché independientemente de la escena.
+          groups: [
+            { name: 'three-core', test: /three[\\/]build[\\/]three\.core\.js/ },
+            { name: 'three-webgl', test: /three[\\/]build[\\/]three\.module\.js/ }
+          ]
+        }
+      }
+    }
   }
 });

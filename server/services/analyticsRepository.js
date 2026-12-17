@@ -1,53 +1,45 @@
-const AnalyticsEvent = require('../models/AnalyticsEvent');
-const { requireMongoConnection } = require('../config/mongodb');
+const { database } = require('../config/database');
 
 const maxEvents = 3000;
+const trim = `DELETE FROM analytics_events WHERE id IN (
+  SELECT id FROM analytics_events ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ${maxEvents}
+)`;
 
-function cleanDocument(document) {
-  const event = document.toObject ? document.toObject() : document;
-  delete event._id;
-  return event;
+function insertEvent(event, overwrite) {
+  return {
+    sql: `INSERT INTO analytics_events(id, created_at, data) VALUES (?, ?, ?)
+          ON CONFLICT(id) DO ${overwrite ? 'UPDATE SET created_at = excluded.created_at, data = excluded.data' : 'NOTHING'}`,
+    args: [event.id, event.createdAt, JSON.stringify(event)]
+  };
 }
 
-async function trimOldEvents() {
-  const count = await AnalyticsEvent.estimatedDocumentCount();
-  const extra = count - maxEvents;
-
-  if (extra <= 0) return;
-
-  const oldEvents = await AnalyticsEvent.find({})
-    .sort({ createdAt: 1 })
-    .limit(extra)
-    .select('_id')
-    .lean();
-
-  if (oldEvents.length > 0) {
-    await AnalyticsEvent.deleteMany({ _id: { $in: oldEvents.map((event) => event._id) } });
+async function importEvents(events, overwrite = false) {
+  const db = await database();
+  let changes = 0;
+  for (let offset = 0; offset < events.length; offset += 100) {
+    const batch = events.slice(offset, offset + 100).map(event => insertEvent(event, overwrite));
+    const results = await db.batch([...batch, trim], 'write');
+    changes += results.slice(0, -1).reduce((sum, r) => sum + r.rowsAffected, 0);
   }
+  return changes;
 }
 
 async function createEvent(event) {
-  requireMongoConnection();
-  await AnalyticsEvent.create(event);
-  await trimOldEvents();
+  await importEvents([event]);
   return event;
 }
 
-async function readEvents() {
-  requireMongoConnection();
-  const events = await AnalyticsEvent.find({}).sort({ createdAt: 1 }).lean();
-  return events.map(cleanDocument);
-}
-
 async function readRecentEvents(limit) {
-  requireMongoConnection();
-  const events = await AnalyticsEvent.find({}).sort({ createdAt: -1 }).limit(limit).lean();
-  return events.map(cleanDocument);
+  const db = await database();
+  const { rows } = await db.execute({
+    sql: 'SELECT data FROM analytics_events ORDER BY created_at DESC, rowid DESC LIMIT ?',
+    args: [Math.max(1, Math.min(maxEvents, Math.trunc(limit)))]
+  });
+  return rows.map(row => JSON.parse(row.data));
 }
 
-module.exports = {
-  createEvent,
-  maxEvents,
-  readEvents,
-  readRecentEvents
-};
+async function readEvents() {
+  return (await readRecentEvents(maxEvents)).reverse();
+}
+
+module.exports = { createEvent, importEvents, maxEvents, readEvents, readRecentEvents };

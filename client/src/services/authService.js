@@ -45,6 +45,7 @@ export async function getAdminUser() {
 
 export async function logoutAdmin() {
   const token = getToken();
+  clearToken();
 
   if (token) {
     await fetch('/api/admin/logout', {
@@ -52,6 +53,4 @@ export async function logoutAdmin() {
       headers: { Authorization: `Bearer ${token}` }
     }).catch(() => null);
   }
-
-  clearToken();
 }

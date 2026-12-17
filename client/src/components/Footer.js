@@ -1,14 +1,11 @@
+import { ArrowUp } from 'lucide-react';
 import { h } from './ui.js';
 
 export function Footer({ profile }) {
-  return h(
-    'footer',
-    { className: 'footer' },
-    h(
-      'div',
-      { className: 'container footer-content' },
-      h('p', null, `© ${new Date().getFullYear()} ${profile?.name || 'Martín Guillén'}. DigitalCV.`),
-      h('p', null, 'Construido con Node.js, Express, React y MongoDB.')
+  return h('footer', { className: 'site-footer' },
+    h('div', { className: 'wrap' },
+      h('span', null, `© ${new Date().getFullYear()} ${profile.name}`),
+      h('a', { href: '#inicio' }, 'Volver arriba', h(ArrowUp, { size: 16 }))
     )
   );
 }

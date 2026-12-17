@@ -13,9 +13,12 @@ var usersRouter = require('./routes/users');
 /* CONFIGURACIÓN DEL SERVIDOR */
 var app = express();
 
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en el puerto ${PORT}`)
-});
+// npm start abre el puerto desde bin/www. También se admite node app.js.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Servidor corriendo en el puerto ${PORT}`);
+  });
+}
 
 /* CONFIGURACIÓN DEL MOTOR DE VISTAS */
 app.set('views', path.join(__dirname, 'views'));

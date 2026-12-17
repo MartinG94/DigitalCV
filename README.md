@@ -1,19 +1,36 @@
 # DigitalCV
 
-DigitalCV es un CV/portfolio web interactivo para Martin Guillen. El sitio publico muestra perfil, experiencia, formacion, habilidades, proyectos, logros y contacto. Incluye un dashboard privado para editar contenido JSON, revisar metricas basicas y administrar configuracion general.
+[Sitio en producción](https://martinguillen.vercel.app/) · [Panel privado](https://martinguillen.vercel.app/admin/login) · [Estado de la API y de Turso](https://martinguillen.vercel.app/api/ready)
 
-## Tecnologias
+DigitalCV es el CV y portfolio web de Martín Guillén. El sitio público muestra perfil, experiencia, formación, habilidades, proyectos, logros y contacto. Incluye un panel privado para editar el contenido mediante formularios, revisar métricas y administrar la configuración.
 
-- Backend: Node.js, Express.
-- Frontend: React real, ReactDOM, React Router y Vite.
-- Estilos: Bootstrap 5 + CSS propio responsive con modo claro/oscuro.
-- Persistencia: MongoDB con Mongoose.
-- Auth admin: JWT con credenciales desde variables de entorno.
-- Metricas: registros anonimos en la coleccion `analytics_events`.
+Cada push a `main` en [GitHub](https://github.com/MartinG94/DigitalCV) inicia un [despliegue de producción en Vercel](docs/vercel.md#despliegue-automático-desde-github). Los cambios de contenido se publican desde el panel y se conservan en Turso entre despliegues.
+
+## Retomar el proyecto
+
+Relevamiento del 17 de diciembre de 2026 sobre la versión `fb86a67`.
+
+- [Estado real y pruebas realizadas](docs/relevamiento.md)
+- [Alcance acordado y modelo de dominio](docs/alcance-y-dominio.md)
+- [Hoja de ruta y decisiones de implementación](docs/hoja-de-ruta.md)
+- [Despliegue en Vercel con Turso](docs/vercel.md)
+
+El panel ya permite [guardar, previsualizar y publicar el CV](#flujo-de-publicación). En [Formación](#materias-aprobadas-y-avance-por-carrera) podés registrar las materias aprobadas y mostrar el progreso de cada carrera.
+
+## Tecnologías
+
+- Node.js y Express en el servidor.
+- React, React Router, Vite y Three.js en el cliente.
+- CSS adaptable con temas claro y oscuro, fuentes locales y Bootstrap 5 en el panel.
+- Turso con `@libsql/client` para los datos, el PDF y las métricas. En desarrollo se puede usar un archivo libSQL local.
+- Autenticación del administrador por JWT con credenciales desde variables de entorno.
+- Métricas de vistas y clics en `analytics_events`. Los eventos pueden incluir la página de origen y el agente de usuario.
 
 ## Estructura
 
 ```txt
+/api
+  handler.mjs
 /client
   index.html
   vite.config.js
@@ -24,85 +41,93 @@ DigitalCV es un CV/portfolio web interactivo para Martin Guillen. El sitio publi
     /context
     /pages
     /pages/admin
+    /scene
     /sections
     /services
     App.jsx
     main.jsx
+    portfolio.css
     styles.css
 /server
+  /config
   /data
   /middleware
   /routes
-  /uploads
+  /services
   /utils
+  app.js
   index.js
+/shared
+  pdf.mjs
+  studyPlan.mjs
 ```
 
-La carpeta historica `DigitalCV/` se conserva para no borrar codigo existente, pero la app funcional actual vive en `client/` y `server/`.
+La aplicación actual vive en `client/`, `server/` y `shared/`. Vercel usa el punto de entrada `api/handler.mjs`. La carpeta histórica `DigitalCV/` queda fuera del despliegue.
 
-## Instalacion
+## Instalación
+
+Usar Node.js 24.24.0 LTS, versión de [`.nvmrc`](.nvmrc) comprobada con npm 11.21.3. La raíz administra el servidor y el workspace `client` con un único `package-lock.json`. Ejecutar estos comandos desde la raíz del repositorio.
 
 ```bash
-npm install
+npm ci
+npm test
+```
+
+La aplicación histórica `DigitalCV/` se instala por separado con `npm ci --prefix DigitalCV`. Tiene su propio archivo de versiones y no es necesaria para ejecutar el portfolio actual.
+
+### Probar el diseño con ejemplos
+
+Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los siete JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
+
+La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). El primer proyecto de la lista ocupa el espacio destacado. La ilustración de DigitalCV permite explorar **Interfaz**, **API** y **Datos** con el puntero, el teclado o un toque. La [escena de Three.js](client/src/scene/stackScene.js) se mueve al desplazar la página. Podés pausarla o reanudarla desde el botón de la esquina inferior derecha.
+
+Con movimiento reducido, la escena queda estática hasta que elijas **Animar**. Si el navegador no admite WebGL2, se conserva la ilustración y siguen disponibles las explicaciones de cada capa.
+
+### Pruebas y alertas de dependencias
+
+`npm test` compila el cliente y usa bases libSQL aisladas, con puertos y credenciales de prueba. Cubre la [API](test/api.test.js), el [ciclo editorial](test/publication.test.js), las [materias y su progreso](test/studyPlan.test.js) y la [escena de la portada](test/portfolio.test.js). La [prueba de la función de Vercel](test/vercel.test.js) sustituye la conexión remota por libSQL en memoria y verifica la configuración, el acceso privado, las métricas y un PDF de 5 MiB.
+
+Para revisar dependencias, ejecutar los siguientes comandos desde la raíz.
+
+```bash
+npm audit
+npm audit --omit=dev
+npm audit --prefix DigitalCV
+npm outdated --workspaces --include-workspace-root
+npm outdated --prefix DigitalCV
 ```
 
 ## Variables de entorno
 
-Crear `.env` desde `.env.example`:
+Para trabajar localmente, copiá [`.env.example`](.env.example) a `.env` si aún no existe. Asigná `ADMIN_USER` y `ADMIN_PASSWORD` propios. Generá un `JWT_SECRET` aleatorio de al menos 32 caracteres, diferente de la contraseña. Este comando imprime un secreto nuevo para guardar en privado.
 
 ```bash
-ADMIN_USER=admin
-ADMIN_PASSWORD=secret
-JWT_SECRET=change-this-secret
-PORT=3000
-MONGODB_URI=mongodb://127.0.0.1:27017/digitalcv
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-`.env` esta ignorado por Git.
+Con `TURSO_DATABASE_URL=file:digitalcv.db` se guarda un archivo local en la raíz. En ese caso dejá `TURSO_AUTH_TOKEN` vacío. Git ignora los archivos locales de datos y `.env`. Para usar una base remota, seguí la [guía de Vercel y Turso](docs/vercel.md).
 
-## Migracion desde JSON
+## Migración desde JSON
 
-Los JSON originales de `server/data` quedan como respaldo y fuente de importacion. Para cargar esos datos en MongoDB:
+Antes de iniciar el panel por primera vez, ejecutá desde la raíz el [importador](scripts/importJsonToTurso.js). Comprobá a qué base apunta la configuración.
 
 ```bash
-npm install
 npm run migrate:json
 ```
 
-El script usa `MONGODB_URI` y no duplica documentos si se ejecuta mas de una vez. Por defecto inserta solo recursos o eventos faltantes. Si queres sobrescribir MongoDB con el contenido actual de los JSON:
+El comando inicializa las tablas y carga los siete JSON de `server/data` como borrador privado. Los eventos locales de `server/data/analytics/events.json` también se importan si existen. Hasta la primera publicación, el visitante ve «CV en preparación». El importador solo lee estos archivos. Si tenés datos en una base anterior, respaldalos y exportalos antes de cambiar de servicio. Los PDF se adjuntan desde el panel.
 
-```bash
-npm run migrate:json -- --force
-```
+Repetir la importación respeta las ediciones y agrega recursos y eventos faltantes. `npm run migrate:json -- --force` reemplaza el contenido del borrador con los JSON y actualiza los eventos coincidentes. Conserva el PDF administrado y la publicación vigente.
 
 ## Desarrollo
-
-MongoDB debe estar corriendo antes de iniciar el backend. Para MongoDB local, usar en `.env`:
-
-```bash
-MONGODB_URI=mongodb://127.0.0.1:27017/digitalcv
-```
-
-Opciones para levantar MongoDB local:
-
-```bash
-# Si MongoDB esta instalado como servicio de Windows
-net start MongoDB
-
-# O con Docker Desktop corriendo
-docker run --name digitalcv-mongo -p 27017:27017 -d mongo:7
-```
 
 ```bash
 npm run dev
 ```
 
-Esto levanta:
+Express escucha en `http://localhost:3000` y Vite en `http://localhost:5173`.
 
-- Backend Express: `http://localhost:3000`
-- Frontend Vite: `http://localhost:5173`
-
-Vite tiene proxy para `/api`, por lo que el frontend llama a endpoints como `/api/profile` sin hardcodear localhost.
+Node reinicia el backend al cambiar sus módulos mediante `node --watch`. Vite escucha en localhost y reenvía `/api` al puerto 3000. Para probar desde otro dispositivo en una red de confianza, iniciar el backend con `npm run dev:server` y el cliente por separado con `npm run dev --workspace client -- --host 0.0.0.0`.
 
 Verificaciones rapidas:
 
@@ -118,19 +143,20 @@ http://localhost:5173
 http://localhost:5173/admin/login
 http://localhost:5173/admin
 http://localhost:5173/admin/content
+http://localhost:5173/admin/preview
 http://localhost:5173/admin/projects
 http://localhost:5173/admin/stats
 http://localhost:5173/admin/settings
 ```
 
-## Produccion local
+## Producción local
 
 ```bash
 npm run build
 npm start
 ```
 
-El build de Vite se genera en `client/dist` y Express lo sirve en produccion. Las rutas SPA como `/admin/settings` devuelven `client/dist/index.html`; las rutas `/api` siguen devolviendo JSON.
+El build de Vite se genera en `client/dist` y Express lo sirve en producción. Las rutas SPA como `/admin/settings` devuelven `client/dist/index.html`. Las rutas `/api` siguen devolviendo JSON.
 
 Abrir:
 
@@ -139,8 +165,11 @@ http://localhost:3000
 http://localhost:3000/admin/login
 ```
 
-## Endpoints publicos
+## Endpoints públicos
 
+La portada pide una única versión. Las rutas por sección siguen disponibles y leen esa misma publicación. Las consultas de contenido responden `404` hasta la primera publicación.
+
+- `GET /api/cv`
 - `GET /api/profile`
 - `GET /api/experience`
 - `GET /api/education`
@@ -148,16 +177,23 @@ http://localhost:3000/admin/login
 - `GET /api/projects`
 - `GET /api/achievements`
 - `GET /api/settings`
+- `GET /api/cv/download` (devuelve 404 si falta el PDF)
 - `POST /api/interaction`
-- `GET /api/health`
+- `GET /api/health` indica que la API está activa.
+- `GET /api/ready` comprueba la conexión a la base y devuelve `503` si falla.
 
 ## Endpoints admin
 
-Requieren `Authorization: Bearer <token>`.
+Todas las rutas de administración excepto el inicio de sesión requieren `Authorization: Bearer <token>`.
 
 - `POST /api/admin/login`
 - `GET /api/admin/me`
 - `POST /api/admin/logout`
+- `GET /api/admin/draft` devuelve `content`, `revision`, `changedResources`, `savedAt`, `publishedAt` y `hasPublished`.
+- `PUT /api/admin/draft` recibe `{ "revision": 1, "changes": { "education": [] } }` con las secciones que se quieran reemplazar. Para incluir un PDF se usa `multipart/form-data` con ese JSON en `payload` y el archivo en `cv`.
+- `POST /api/admin/draft/cv/part` recibe `revision` y `cv` con los primeros 2,5 MiB si el PDF supera ese tamaño. El panel envía el `prefixId` devuelto en `payload` y el resto del archivo en el `PUT` del borrador.
+- `GET /api/admin/draft/cv?revision=1` devuelve el PDF privado de esa revisión.
+- `POST /api/admin/publish` recibe `{ "revision": 1 }` y valida el borrador completo antes de publicarlo.
 - `GET /api/admin/content`
 - `GET /api/admin/content/:resource`
 - `PUT /api/admin/content/:resource`
@@ -165,43 +201,63 @@ Requieren `Authorization: Bearer <token>`.
 - `GET /api/admin/metrics/summary`
 - `GET /api/admin/metrics/recent`
 
-Recursos editables: `profile`, `experience`, `education`, `skills`, `projects`, `achievements`, `settings`.
+Las rutas antiguas de `content` y `settings/cv` solo leen o modifican el borrador. El panel usa las nuevas rutas con revisión. Los recursos editables son `profile`, `experience`, `education`, `skills`, `projects`, `achievements`, `settings`.
 
 ## Admin
 
 El dashboard usa React Router real:
 
 - `/admin` resumen
-- `/admin/content` contenido JSON
+- `/admin/content` formularios de contenido
+- `/admin/preview` vista previa privada del último borrador guardado
 - `/admin/projects` proyectos
 - `/admin/stats` metricas
 - `/admin/settings` configuracion
 
 `AdminLayout` usa `Outlet` y un `ErrorBoundary` por seccion para que un error local no rompa sidebar, navbar ni logout.
 
-En `/admin/settings`, la seccion `CV en PDF` permite subir el PDF que usa el boton `Descargar CV` del navbar publico. El archivo debe ser PDF y pesar hasta 5 MB. Al subirlo, queda disponible publicamente en `/uploads/cv/cv.pdf` y MongoDB guarda `cvUrl`, `cvFileName` y `cvUpdatedAt` dentro del recurso `settings`.
+### Flujo de publicación
 
-## Datos
+1. Iniciá sesión y elegí **Contenido**. Editá una o varias pestañas. En **Configuración** podés adjuntar el PDF de hasta 5 MiB, ajustar la presentación y cambiar los enlaces.
+2. Elegí **Guardar borrador**. Se guardan juntas todas las pestañas modificadas y el archivo seleccionado. Mientras haya ediciones sin guardar, la vista previa y la publicación permanecen deshabilitadas.
+3. Abrí **Vista previa**. Usa la portada real con el borrador y su PDF. Requiere sesión y queda excluida de las métricas. Podés volver al editor o publicar desde allí.
+4. Elegí **Publicar cambios**, revisá las secciones y confirmá. Se publica el CV completo, incluido el PDF. Cancelar mantiene el borrador guardado y la portada vigente.
 
-Los datos se editan desde el admin y se persisten en MongoDB:
+Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
 
-- `profile`
-- `experience`
-- `education`
-- `skills`
-- `projects`
-- `achievements`
-- `settings`
+### Materias aprobadas y avance por carrera
 
-Los archivos JSON de `server/data` no se usan como persistencia principal. Se conservan para respaldo y para ejecutar `npm run migrate:json`.
+1. En **Contenido → Formación**, elegí **Agregar carrera**. Si ya existe una ficha, usá **Agregar plan de estudios** en ella. **Agregar curso** conserva el formato de texto libre.
+2. Completá la institución, el título y el total de materias del plan. Si todavía desconocés el total, podés dejarlo vacío. En ese caso se muestran las aprobaciones sin porcentaje.
+3. Usá **Agregar materia** para ingresar su nombre y fecha de aprobación. En **Editar materias** podés corregir los datos o quitar una aprobación. **Quitar plan** conserva los datos generales de la ficha y elimina el seguimiento de esa carrera al guardar.
+4. Guardá el borrador y comprobá el resultado en **Vista previa → Formación**. Al publicar, los visitantes pueden desplegar los nombres y las fechas, ordenados desde la aprobación más reciente.
 
-## Persistencia MongoDB
+El porcentaje se calcula por carrera. Por ejemplo, 13 de 40 equivale al 32,5 %. Con total conocido y ninguna aprobada se muestra 0 %. El total debe ser un entero positivo y al menos igual a la cantidad de materias aprobadas.
 
-La conexion esta centralizada en `server/config/mongodb.js` y usa `MONGODB_URI`. Los recursos de contenido se guardan en `content_resources`, manteniendo el payload original en `value` para no cambiar los contratos del frontend. Los eventos de metricas se guardan como documentos individuales en `analytics_events`.
+Cada materia cuenta una vez en su carrera. Para detectar duplicados se unifican mayúsculas, tildes y espacios, aunque la fecha difiera. La misma materia puede figurar en otra carrera. Las fechas deben existir y no superar el día actual de Buenos Aires.
 
-Si MongoDB no conecta al arrancar, el backend no queda escuchando a medias: muestra el error real y termina el proceso. Si la conexion se pierde durante la ejecucion, los endpoints que requieren datos responden `503` con un mensaje claro en vez de dejar la request pendiente.
+La API conserva el arreglo `education` y agrega un plan opcional a cada ficha. Este ejemplo ilustra el formato de una carrera con una aprobación.
 
-El PDF cargado desde el admin se guarda actualmente en filesystem local: `server/uploads/cv/cv.pdf`. Esto funciona localmente y puede funcionar en algunos hostings, pero en hostings gratuitos con filesystem efimero el archivo puede perderse al redeployar o reiniciar. En una version futura conviene migrar estos archivos a almacenamiento persistente como Supabase Storage, Cloudinary, S3 compatible, Firebase Storage u otro servicio equivalente.
+```json
+{
+  "institution": "Instituto de ejemplo",
+  "degree": "Analista de Sistemas",
+  "studyPlan": {
+    "totalSubjects": 40,
+    "approvedSubjects": [
+      { "name": "Programación I", "approvedAt": "2025-12-10" }
+    ]
+  }
+}
+```
+
+Los registros anteriores siguen funcionando sin migración. Las [reglas compartidas](shared/studyPlan.mjs) calculan el porcentaje al mostrarlo. El servidor valida los datos al guardar y al publicar.
+
+## Persistencia en Turso
+
+[La conexión](server/config/database.js) crea las tablas si faltan. [El repositorio](server/services/contentRepository.js) guarda un borrador y una publicación vigente de hasta 1 MiB de JSON cada uno en una fila de `cv_publications`. La revisión se comprueba e incrementa en una misma escritura. Los JSON iniciales no reflejan las ediciones del panel.
+
+El [almacenamiento de PDF](server/services/pdfRepository.js) conserva los archivos de hasta 5 MiB en `cv_pdf_parts`. La publicación cambia juntos el contenido y la referencia al archivo. `/api/cv/download` y `/uploads/cv/cv.pdf` solo sirven el PDF publicado. Respaldá ambas tablas de manera consistente. `analytics_events` conserva hasta 3000 eventos y `request_limits` guarda los contadores temporales de Vercel.
 
 ## Scripts
 
@@ -245,6 +301,6 @@ npx kill-port 3000
 
 Tambien se puede configurar otro puerto para Express con `PORT`, por ejemplo `PORT=3001`, pero en desarrollo local el proxy de Vite esta preparado para `http://localhost:3000`.
 
-### MongoDB no conectado
+### La API responde 503
 
-Si el backend no arranca o los endpoints responden `503`, revisar que `.env` tenga `MONGODB_URI`, que MongoDB este corriendo y que se haya ejecutado `npm run migrate:json` al menos una vez para importar el contenido inicial.
+Revisá las variables del servidor y el acceso a la base. En desarrollo verificá que el archivo se pueda crear en la raíz. En Vercel consultá [las comprobaciones de despliegue](docs/vercel.md). Si `/api/ready` responde `200` y falta inicializar el borrador, ejecutá `npm run migrate:json` en la base correcta.

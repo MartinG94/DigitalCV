@@ -1,58 +1,37 @@
+const { sendPdf } = require('../utils/sendPdf');
 const express = require('express');
-const fs = require('fs/promises');
-const path = require('path');
-const { resources, readResource } = require('../services/contentRepository');
+const { resources, readPublished, readPdf } = require('../services/contentRepository');
 
 const router = express.Router();
-const publicResources = Object.keys(resources).filter((resource) => resource !== 'settings');
-const cvFilePath = path.join(__dirname, '..', 'uploads', 'cv', 'cv.pdf');
-const cvDownloadName = 'CV-Martin-Guillen.pdf';
+const publicResources = Object.keys(resources);
 
-router.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'DigitalCV API' });
+async function downloadCv(_req, res) {
+  const file = await readPdf();
+  res.set('Cache-Control', 'no-cache');
+  await sendPdf(res, file, 'CV-Martin-Guillen.pdf');
+}
+
+router.get('/cv/download', downloadCv);
+
+router.get('/cv', async (_req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(await readPublished());
 });
 
-router.get('/cv/download', async (_req, res, next) => {
-  try {
-    await fs.access(cvFilePath);
-    res.setHeader('Content-Type', 'application/pdf');
-    return res.download(cvFilePath, cvDownloadName, (error) => {
-      if (error && !res.headersSent) {
-        next(error);
-      }
-    });
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return res.status(404).json({ message: 'CV PDF no encontrado.' });
-    }
-
-    return next(error);
-  }
-});
-
-publicResources.forEach((resource) => {
-  router.get(`/${resource}`, async (_req, res, next) => {
-    try {
-      res.json(await readResource(resource));
-    } catch (error) {
-      next(error);
-    }
+publicResources.forEach(resource => {
+  router.get(`/${resource}`, async (_req, res) => {
+    const content = await readPublished();
+    if (!Object.hasOwn(content, resource)) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-cache');
+    res.json(content[resource]);
   });
-});
-
-router.get('/settings', async (_req, res, next) => {
-  try {
-    res.json(await readResource('settings'));
-  } catch (error) {
-    next(error);
-  }
 });
 
 router.get('/', (_req, res) => {
   res.json({
     name: 'DigitalCV API',
-    endpoints: publicResources.map((resource) => `/api/${resource}`)
+    endpoints: ['/api/cv', ...publicResources.map(resource => `/api/${resource}`)]
   });
 });
 
-module.exports = router;
+module.exports = { router, downloadCv };

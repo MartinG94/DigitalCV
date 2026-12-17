@@ -115,7 +115,7 @@ export function AdminStats() {
   return h(
     'section',
     null,
-    h('div', { className: 'admin-page-title' }, h('div', null, h('h1', null, 'Estadisticas'), h('p', null, 'Eventos anonimos registrados en MongoDB.'))),
+    h('div', { className: 'admin-page-title' }, h('div', null, h('h1', null, 'Estadísticas'), h('p', null, 'Visitas y clics registrados en el portfolio.'))),
     state.summaryLoading && h(LoadingState, { title: 'Cargando estadisticas', message: 'Calculando visitas, clicks y actividad reciente.' }),
     h(StatusMessage, { tone: 'warning' }, state.error),
     h(

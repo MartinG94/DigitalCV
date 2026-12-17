@@ -1,0 +1,73 @@
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Home } from '../Home.jsx';
+import { LoadingState, StatusMessage } from '../../components/ui.js';
+import { PublishButton, formatDate } from '../../components/admin/PublishButton.jsx';
+import { getDraft, getDraftPdf } from '../../services/adminService.js';
+
+export function AdminPreview() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Los enlaces internos de la portada cambian el hash y pueden perder el estado de navegación.
+  const origin = React.useRef(location.state);
+  const [draft, setDraft] = React.useState(null);
+  const [pdfUrl, setPdfUrl] = React.useState('');
+  const [error, setError] = React.useState('');
+  const [published, setPublished] = React.useState(false);
+
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+    let active = true;
+    let url;
+    async function load() {
+      const snapshot = await getDraft();
+      if (!active) return;
+      if (snapshot.content.settings?.cvUrl === '/api/cv/download') {
+        // Los enlaces de descarga no pueden enviar el token del panel.
+        const file = await getDraftPdf(snapshot.revision);
+        if (!active) return;
+        url = URL.createObjectURL(file);
+        setPdfUrl(url);
+      }
+      setDraft(snapshot);
+    }
+    load().catch(err => { if (active) setError(err.message); });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  const back = () => {
+    const state = origin.current;
+    const route = ['/admin/content', '/admin/settings', '/admin/projects'].includes(state?.from)
+      ? state.from : '/admin/content';
+    navigate(route, { replace: true, state: { section: state?.section } });
+  };
+
+  if (error) return (
+    <main className="loading-screen">
+      <StatusMessage tone="danger">{error}</StatusMessage>
+      <button type="button" className="btn" onClick={back}>Volver al editor</button>
+    </main>
+  );
+  if (!draft) return <main className="loading-screen"><LoadingState title="Preparando vista previa" /></main>;
+
+  const data = pdfUrl
+    ? { ...draft.content, settings: { ...draft.content.settings, cvUrl: pdfUrl } }
+    : draft.content;
+
+  return (
+    <div className="preview-page">
+      <div className="preview-bar">
+        <button type="button" className="btn btn-outline" onClick={back}>Volver al editor</button>
+        <div role="status">
+          <strong>{published ? 'CV publicado' : 'Vista previa privada'}</strong>
+          <span>{draft.changedResources.length ? `Borrador del ${formatDate(draft.savedAt)}` : 'Coincide con la portada'}</span>
+        </div>
+        <PublishButton draft={draft} onPublished={result => { setDraft(result); setPublished(true); }} />
+      </div>
+      <Home data={data} preview />
+    </div>
+  );
+}

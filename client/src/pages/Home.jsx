@@ -1,5 +1,6 @@
 import React from 'react';
 import { h } from '../components/ui.js';
+import { StackIllustration } from '../components/StackIllustration.jsx';
 import { Header } from '../components/Header.js';
 import { Footer } from '../components/Footer.js';
 import {
@@ -21,9 +22,15 @@ function ensureObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-export function Home({ data }) {
+export function Home({ data, preview = false }) {
   const profile = ensureObject(data?.profile);
   const settings = ensureObject(data?.settings);
+  React.useEffect(() => {
+    const title = document.title;
+    if (settings.siteTitle) document.title = preview ? `Vista previa · ${settings.siteTitle}` : settings.siteTitle;
+    return () => { document.title = title; };
+  }, [settings.siteTitle, preview]);
+
   const publicProfile = {
     ...profile,
     headline: settings.heroSubtitle || profile.headline,
@@ -37,22 +44,34 @@ export function Home({ data }) {
     }
   };
 
-  return h(
-    React.Fragment,
-    null,
-    h(Header, { profile: publicProfile }),
-    h(
-      'main',
-      null,
-      h(HeroSection, { profile: publicProfile, settings }),
-      h(AboutSection, { profile: publicProfile }),
-      h(ExperienceSection, { experience: ensureArray(data?.experience) }),
-      h(EducationSection, { education: ensureArray(data?.education) }),
-      h(SkillsSection, { skills: ensureArray(data?.skills) }),
-      h(ProjectsSection, { projects: ensureArray(data?.projects) }),
-      h(AchievementsSection, { achievements: ensureArray(data?.achievements) }),
+  const projects = ensureArray(data?.projects);
+  const experience = ensureArray(data?.experience);
+  const education = ensureArray(data?.education);
+  const achievements = ensureArray(data?.achievements);
+  const skills = ensureArray(data?.skills);
+  const contact = publicProfile.contact;
+  const sections = {
+    inicio: h(HeroSection, { profile: publicProfile, settings, hasProjects: projects.length > 0 }, h(StackIllustration)),
+    proyectos: projects.length > 0 && h(ProjectsSection, { projects, profile: publicProfile }),
+    'sobre-mi': publicProfile.summary && h(AboutSection, { profile: publicProfile }),
+    experiencia: experience.length > 0 && h(ExperienceSection, { experience }),
+    formacion: education.length > 0 && h(EducationSection, { education }),
+    habilidades: (skills.length > 0 || profile.primaryTechnologies?.length > 0) &&
+      h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies) }),
+    logros: achievements.length > 0 && h(AchievementsSection, { achievements }),
+    contacto: [contact.email, contact.github, contact.linkedin, contact.cvPdf].some(Boolean) &&
       h(ContactSection, { profile: publicProfile })
-    ),
+  };
+  const visible = Object.keys(sections).filter(id => sections[id]);
+  React.useEffect(() => {
+    // El contenido llega después del HTML inicial. Recuperar enlaces directos a una sección.
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
+
+  return h('div', { className: 'portfolio' },
+    h(Header, { profile: publicProfile, preview, sections: visible }),
+    h('main', { id: 'contenido', tabIndex: -1 }, ...visible.map(id => sections[id])),
     h(Footer, { profile: publicProfile })
   );
 }

@@ -1,13 +1,3 @@
-const endpoints = {
-  profile: '/api/profile',
-  experience: '/api/experience',
-  education: '/api/education',
-  skills: '/api/skills',
-  projects: '/api/projects',
-  achievements: '/api/achievements',
-  settings: '/api/settings'
-};
-
 class ApiError extends Error {
   constructor(message, options = {}) {
     super(message);
@@ -38,7 +28,7 @@ async function fetchJson(url) {
       });
     }
 
-    throw new Error(`Error ${response.status} al consultar ${url}`);
+    throw new ApiError(`Error ${response.status} al consultar ${url}`, { status: response.status, url });
   }
 
   try {
@@ -52,10 +42,6 @@ async function fetchJson(url) {
   }
 }
 
-export async function getCvData() {
-  const entries = await Promise.all(
-    Object.entries(endpoints).map(async ([key, url]) => [key, await fetchJson(url)])
-  );
-
-  return Object.fromEntries(entries);
+export function getCvData() {
+  return fetchJson('/api/cv');
 }

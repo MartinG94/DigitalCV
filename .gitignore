@@ -10,12 +10,9 @@ build/
 client/build/
 
 # Environment
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
 !.env.example
+.vercel/
 
 # Logs
 logs/
@@ -60,6 +57,9 @@ coverage/
 *.sqlite
 *.sqlite3
 *.db
+*.db-*
+*.sqlite-*
+*.sqlite3-*
 
 # Uploaded CV files
 server/uploads/cv/*.pdf

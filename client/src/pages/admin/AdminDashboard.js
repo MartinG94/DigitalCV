@@ -46,7 +46,8 @@ export function AdminDashboard() {
       'div',
       { className: 'admin-action-row' },
       h('button', { className: 'btn', type: 'button', onClick: () => navigate('/admin/content') }, 'Editar contenido'),
-      h('button', { className: 'btn btn-secondary', type: 'button', onClick: () => navigate('/admin/stats') }, 'Ver estadisticas')
+      h('button', { className: 'btn btn-secondary', type: 'button', onClick: () => navigate('/admin/preview') }, 'Vista previa'),
+      h('button', { className: 'btn btn-outline', type: 'button', onClick: () => navigate('/admin/stats') }, 'Ver estadísticas')
     )
   );
 }

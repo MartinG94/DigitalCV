@@ -1,9 +1,9 @@
 [
   {
     "name": "DigitalCV",
-    "description": "Portfolio/CV interactivo construido con Node.js, Express y React para presentar perfil profesional, experiencia, habilidades y proyectos a recruiters.",
-    "technologies": ["Node.js", "Express", "React", "CSS", "JSON"],
-    "githubUrl": "https://github.com/completar/digitalcv",
+    "description": "Un portfolio con un editor privado para preparar el CV, revisar los cambios y publicar todas las secciones y el PDF en una sola operación.",
+    "technologies": ["React", "Three.js", "Node.js", "Express", "Turso"],
+    "githubUrl": "https://github.com/MartinG94/DigitalCV",
     "demoUrl": "",
     "status": "En desarrollo",
     "image": ""

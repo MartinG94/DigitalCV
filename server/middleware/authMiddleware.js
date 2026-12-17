@@ -18,7 +18,10 @@ function requireAuth(req, res, next) {
   }
 
   try {
-    req.admin = jwt.verify(token, secret);
+    req.admin = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    if (req.admin.role !== 'admin' || req.admin.username !== process.env.ADMIN_USER) {
+      return res.status(401).json({ message: 'Sesión no válida.' });
+    }
     return next();
   } catch (_error) {
     return res.status(401).json({ message: 'Token invalido o vencido.' });
