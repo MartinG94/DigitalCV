@@ -26,7 +26,7 @@ export function StackIllustration() {
   const [status, setStatus] = React.useState('initial');
   const playing = status === 'playing';
   const ready = playing || status === 'paused';
-  const label = playing ? 'Pausar animación' : ready ? 'Reanudar animación' : 'Animar';
+  const label = playing ? 'Pausar animación' : 'Reanudar animación';
   const [selected, setSelected] = React.useState(-1);
   const [hovered, setHovered] = React.useState(-1);
   const active = hovered >= 0 ? hovered : selected;
@@ -59,13 +59,12 @@ export function StackIllustration() {
         </button>
       ))}
       <figcaption aria-live="polite">
-        {plates[active]?.detail || (status === 'unsupported' && 'La animación no está disponible en este navegador.')}
+        {plates[active]?.detail}
       </figcaption>
-      {(ready || status === 'static' || status === 'loading') && (
+      {ready && (
         <button className="scene-toggle" type="button" onClick={() => scene.current.pause(playing)}
-          disabled={status === 'loading'} title={label} aria-label={label}>
+          title={label} aria-label={label}>
           {playing ? <Pause size={15} /> : <Play size={15} />}
-          {!ready && <span>{status === 'loading' ? 'Cargando…' : 'Animar'}</span>}
         </button>
       )}
     </figure>

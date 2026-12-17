@@ -1,4 +1,3 @@
-// El usuario puede iniciar la animación sin cambiar sus preferencias del sistema.
 const loadScene = () => import('./stackScene.js');
 
 export function mountStack(figure, canvas, onStatus, load = loadScene) {
@@ -11,7 +10,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   const options = { signal, passive: true };
   let visible = !('IntersectionObserver' in window);
   let inPage = true;
-  let manual = false;
   let paused = false;
   let loading = false;
   let scene;
@@ -20,7 +18,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   let dirty = true;
   const target = { x: 0, y: 0, spread: 0, layer: -1 };
   const pose = { x: 0, y: 0, spread: 0, active: [0, 0, 0], time: 0 };
-  const staticOnly = () => reduced.matches && !manual;
 
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -41,7 +38,7 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   function fallback() {
     if (signal.aborted) return;
     dispose();
-    onStatus(manual ? 'unsupported' : 'unavailable');
+    onStatus('unavailable');
   }
 
   function draw(now) {
@@ -52,8 +49,12 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
       if (dirty) scene.resize(surface);
       if (!paused) {
         const ease = 1 - Math.exp(-9 * dt);
-        pose.time += dt;
-        for (const key of ['x', 'y', 'spread']) pose[key] += (target[key] - pose[key]) * ease;
+        // La preferencia del sistema atenúa el movimiento sin interrumpir la escena.
+        const intensity = reduced.matches ? 0.55 : 1;
+        pose.time += dt * intensity;
+        for (const key of ['x', 'y', 'spread']) {
+          pose[key] += (target[key] * intensity - pose[key]) * ease;
+        }
         pose.active.forEach((value, i) => {
           pose.active[i] += ((i === target.layer ? 1 : 0) - value) * ease;
         });
@@ -69,7 +70,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
 
   async function start() {
     loading = true;
-    if (manual) onStatus('loading');
     try {
       const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
       if (!context) return fallback();
@@ -86,14 +86,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
 
   function sync() {
     if (signal.aborted) return;
-    if (staticOnly()) {
-      stop();
-      surface = figure;
-      figure.removeAttribute('data-detached');
-      onStatus('static');
-      dirty = true;
-      return;
-    }
     if (!visible || !inPage || document.hidden || (paused && !dirty)) {
       stop();
       return;
@@ -103,7 +95,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   }
 
   function place() {
-    if (staticOnly()) return;
     const home = figure.getBoundingClientRect();
     if (!home.height) return;
     const corner = dock.getBoundingClientRect();
@@ -135,7 +126,7 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   }
 
   function move(event) {
-    if (staticOnly() || paused || event.pointerType === 'touch') return;
+    if (paused || event.pointerType === 'touch') return;
     target.x = Math.max(-1, Math.min(1, event.clientX / window.innerWidth * 2 - 1));
     target.y = Math.max(-1, Math.min(1, event.clientY / window.innerHeight * 2 - 1));
   }
@@ -143,7 +134,7 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   function center() { target.x = target.y = 0; }
 
   function bindPointer() {
-    if (pointer.matches && !staticOnly()) {
+    if (pointer.matches) {
       window.addEventListener('pointermove', move, options);
       document.addEventListener('pointerleave', center, options);
       window.addEventListener('blur', center, options);
@@ -171,12 +162,6 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   window.addEventListener('resize', place, options);
   canvas.addEventListener('webglcontextlost', fallback, options);
   pointer.addEventListener('change', bindPointer, options);
-  reduced.addEventListener('change', () => {
-    manual = false;
-    bindPointer();
-    place();
-    sync();
-  }, options);
   bindPointer();
   sync();
 
@@ -184,9 +169,7 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
     select(layer) { target.layer = layer; },
     pause(value) {
       paused = value;
-      if (!paused && reduced.matches) manual = true;
       if (scene) onStatus(paused ? 'paused' : 'playing');
-      bindPointer();
       place();
       sync();
     },

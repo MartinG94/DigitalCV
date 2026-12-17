@@ -125,9 +125,10 @@ function browser(t, { reduce = false, context = {} } = {}) {
 }
 
 test('los bloques entran en orden una sola vez y se muestran de inmediato al recibir foco', t => {
-  const { reduced, observed, emit } = mockWindow(t);
+  const { observed, emit } = mockWindow(t, true);
   const root = new EventTarget();
-  const blocks = [100, 950, 950, 950, 950, 1300, 1500].map(top => ({
+  // En una ventana de 900 px, el título del borde inferior todavía debe animarse.
+  const blocks = [100, 840, 950, 950, 950, 1300, 1500].map(top => ({
     getBoundingClientRect: () => ({ top }),
     dataset: {},
     style: {
@@ -142,19 +143,15 @@ test('los bloques entran en orden una sola vez y se muestran de inmediato al rec
   const row = blocks.slice(1, 5);
   emit(row.map(target => ({ target, isIntersecting: true })));
   assert.ok(row.every(node => node.dataset.reveal === 'visible' && !observed.has(node)));
-  assert.deepEqual(row.map(node => node.style['--reveal-delay']), ['0ms', '75ms', '150ms', '150ms']);
+  assert.deepEqual(row.map(node => node.style['--reveal-delay']), ['0ms', '100ms', '200ms', '300ms']);
   root.closest = () => blocks[5];
   root.dispatchEvent(new Event('focusin'));
   assert.equal(blocks[5].dataset.reveal, undefined);
   assert.deepEqual([...observed], [blocks[6]]);
   assert.equal(blocks[6].dataset.reveal, 'waiting');
-  reduced.matches = true;
-  reduced.dispatchEvent(new Event('change'));
+  cleanup();
   assert.equal(observed.size, 0);
   assert.ok(blocks.every(node => !node.dataset.reveal && !node.style['--reveal-delay']));
-  cleanup();
-  assert.equal(revealContent(root), undefined);
-  reduced.matches = false;
   delete window.IntersectionObserver;
   assert.equal(revealContent(root), undefined);
 });
@@ -209,17 +206,34 @@ test('la misma escena sigue al mouse en toda la ventana, incluso al quedar en la
   assert.equal(canvas.style.transform, undefined);
 });
 
-test('con movimiento reducido la escena sólo se carga por elección expresa', async t => {
-  const { stack, canvas, load, frames, intersect, tick, statuses } = browser(t, { reduce: true });
+test('con movimiento reducido la escena arranca sola y sigue el mouse con menor intensidad', async t => {
+  const { stack, canvas, renderer, load, frames, intersect, tick, statuses, reduced } = browser(t, { reduce: true });
   intersect(true);
-  assert.equal(canvas.getContext.mock.callCount(), 0);
-  assert.equal(load.mock.callCount(), 0);
-  assert.equal(statuses.at(-1), 'static');
-  stack.pause(false);
   await nextTurn();
   tick(0);
+  assert.equal(canvas.getContext.mock.callCount(), 1);
   assert.equal(statuses.at(-1), 'playing');
+  window.dispatchEvent(Object.assign(new Event('pointermove'), {
+    clientX: window.innerWidth, clientY: window.innerHeight, pointerType: 'mouse'
+  }));
+  tick(50);
+  const [pose] = renderer.render.mock.calls.at(-1).arguments;
+  const first = { ...pose };
+  assert.ok(first.time > 0 && first.time < 0.05 && first.x > 0 && first.y > 0);
+  reduced.matches = false;
+  reduced.dispatchEvent(new Event('change'));
+  tick(100);
+  assert.ok(pose.time - first.time > first.time);
+  assert.ok(pose.x - first.x > first.x);
   assert.equal(load.mock.callCount(), 1);
+  stack.pause(true);
+  reduced.matches = true;
+  reduced.dispatchEvent(new Event('change'));
+  assert.equal(statuses.at(-1), 'paused');
+  assert.equal(frames.size, 0);
+  stack.pause(false);
+  tick(150);
+  assert.equal(statuses.at(-1), 'playing');
   stack.dispose();
   assert.equal(frames.size, 0);
 });
@@ -251,8 +265,8 @@ test('se suspende fuera de pantalla, en segundo plano y al pausar. Libera la esc
   tick(115);
   reduced.matches = true;
   reduced.dispatchEvent(new Event('change'));
-  assert.equal(statuses.at(-1), 'static');
-  assert.equal(frames.size, 0);
+  assert.equal(statuses.at(-1), 'playing');
+  tick(125);
   reduced.matches = false;
   reduced.dispatchEvent(new Event('change'));
   tick(140);

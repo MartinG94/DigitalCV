@@ -83,7 +83,7 @@ La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.
 
 La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse en toda la ventana. Al bajar, se reduce y queda en la esquina inferior derecha o junto a MG en celulares. Al volver a la portada recupera su tamaño. Desde allí podés pausar la animación y explorar **Interfaz**, **API** y **Datos** con el puntero, el teclado o un toque.
 
-Con movimiento reducido, el contenido se muestra sin transiciones y la escena queda estática hasta que elijas **Animar**. Si el navegador no admite WebGL2, se conserva la ilustración y siguen disponibles las explicaciones de cada capa.
+La escena arranca automáticamente al entrar en pantalla. Si el sistema pide movimiento reducido, la escena se mueve más despacio y los bloques recorren una distancia menor al aparecer. Si el navegador no admite WebGL2, se conserva la ilustración y siguen disponibles las explicaciones de cada capa.
 
 ### Pruebas y alertas de dependencias
 

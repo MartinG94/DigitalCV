@@ -4,12 +4,12 @@ const blocks = [
 ].join(', ');
 
 export function revealContent(root) {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  if (!window.IntersectionObserver || !reduced || reduced.matches) return;
+  if (!window.IntersectionObserver) return;
 
-  // Dejá intacto lo que ya está a la vista, incluso al entrar por un enlace directo.
+  // Esperar a que haya espacio para ver la entrada, también en pantallas bajas.
+  const inset = Math.min(100, Math.round(window.innerHeight * 0.18));
   const pending = [...root.querySelectorAll(blocks)].filter(node =>
-    node.getBoundingClientRect().top >= window.innerHeight
+    node.getBoundingClientRect().top >= window.innerHeight - inset
   );
   if (!pending.length) return;
 
@@ -20,9 +20,9 @@ export function revealContent(root) {
       observer.unobserve(target);
       target.style.setProperty('--reveal-delay', `${delay}ms`);
       target.dataset.reveal = 'visible';
-      delay = Math.min(150, delay + 75);
+      delay = Math.min(300, delay + 100);
     }
-  }, { rootMargin: '0px 0px -16px' });
+  }, { rootMargin: `0px 0px -${inset}px` });
 
   function showOnFocus(event) {
     const node = event.target.closest('[data-reveal]');
@@ -34,7 +34,6 @@ export function revealContent(root) {
 
   function cleanup() {
     observer.disconnect();
-    reduced.removeEventListener('change', cleanup);
     root.removeEventListener('focusin', showOnFocus);
     for (const node of pending) {
       delete node.dataset.reveal;
@@ -47,6 +46,5 @@ export function revealContent(root) {
     observer.observe(node);
   }
   root.addEventListener('focusin', showOnFocus);
-  reduced.addEventListener('change', cleanup);
   return cleanup;
 }
