@@ -482,7 +482,27 @@
   opacity: 0;
 }
 
-.stack-dock canvas.is-rendered { opacity: 1; }
+.stack-dock canvas.is-rendered {
+  opacity: 1;
+  view-transition-name: stack-canvas;
+}
+
+/* La escena sigue viva sobre los dos temas, sin una segunda imagen congelada. */
+::view-transition-old(stack-canvas) { display: none; }
+::view-transition-group(stack-canvas),
+::view-transition-new(stack-canvas) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Conservar las etiquetas por encima del lienzo durante el cambio de tema. */
+.stack-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.stack-controls button { pointer-events: auto; }
 
 .stack-figure :is(.stack-art, .layer-key, .scene-toggle) {
   transition: opacity 180ms, visibility 180ms;
@@ -532,6 +552,7 @@
 .layer-key::before,
 .layer-key::after {
   content: '';
+  pointer-events: none;
   position: absolute;
   top: 50%;
   left: 100%;

@@ -44,6 +44,7 @@ export function StackIllustration() {
   const figure = React.useRef(null);
   const canvas = React.useRef(null);
   const scene = React.useRef(null);
+  const hoverPoint = React.useRef(null);
   const [status, setStatus] = React.useState('initial');
   const playing = status === 'playing';
   const ready = playing || status === 'paused';
@@ -52,7 +53,8 @@ export function StackIllustration() {
   const [selected, setSelected] = React.useState(-1);
   const [hovered, setHovered] = React.useState(-1);
   const [step, setStep] = React.useState(-1);
-  const active = step >= 0 ? step : hovered >= 0 ? hovered : selected;
+  const pinned = step >= 0 ? step : selected;
+  const active = step < 0 && hovered >= 0 ? hovered : pinned;
   const { layers } = design;
   const last = step === layers.length - 1;
   const ActionIcon = step < 0 ? Route : last ? Check : ArrowRight;
@@ -64,11 +66,16 @@ export function StackIllustration() {
     return () => scene.current.dispose();
   }, []);
   React.useEffect(() => { scene.current?.changeArchitecture(design); }, [design]);
-  React.useEffect(() => { scene.current?.select(active); }, [active]);
+  React.useEffect(() => { scene.current?.select(pinned, active); }, [pinned, active]);
+
+  function clearHover() {
+    hoverPoint.current = null;
+    setHovered(-1);
+  }
 
   function reset() {
     setSelected(-1);
-    setHovered(-1);
+    clearHover();
     setStep(-1);
   }
 
@@ -76,7 +83,7 @@ export function StackIllustration() {
     if (index < 0) return;
     setStep(-1);
     setSelected(selected === index ? -1 : index);
-    setHovered(-1);
+    clearHover();
   }
 
   function pick(event) {
@@ -84,6 +91,16 @@ export function StackIllustration() {
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
     return ready ? scene.current.pick(x, y) : posterLayer(x, y);
+  }
+
+  function previewLayer(event) {
+    if (event.pointerType !== 'mouse') return;
+    const { clientX: x, clientY: y } = event;
+    const last = hoverPoint.current;
+    // Evitar alternancias sobre un borde mientras la pila flota. El clic siempre es preciso.
+    if (last && Math.hypot(x - last.x, y - last.y) < 5) return;
+    hoverPoint.current = { x, y };
+    setHovered(pick(event));
   }
 
   return (
@@ -99,27 +116,28 @@ export function StackIllustration() {
           <canvas className={ready ? 'is-rendered' : ''} ref={canvas} aria-hidden="true" role="presentation" />
         </div>
         <div className="stack-surface" aria-hidden="true" data-hit={hovered >= 0}
-          onPointerMove={event => { if (event.pointerType === 'mouse') setHovered(pick(event)); }}
-          onPointerLeave={() => setHovered(-1)} onClick={event => choose(pick(event))} />
-        {layers.map(({ label, tech, detail, light, ink }, i) => (
-          <button type="button" key={i} className={`layer-key layer-${i}`}
-            style={{ '--neon': light, '--day': ink }}
-            aria-pressed={step >= 0 ? step === i : selected === i}
-            aria-label={`${label} · ${tech}. ${detail}`}
-            onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i); }}
-            onPointerLeave={() => setHovered(-1)}
-            onFocus={event => { if (event.target.matches(':focus-visible')) setHovered(i); }}
-            onBlur={() => setHovered(-1)}
-            onClick={() => choose(i)}>
-            <span>{label}</span><strong>{tech}</strong>
-          </button>
-        ))}
-        {ready && (
-          <button className="scene-toggle" type="button" onClick={() => scene.current.pause(playing)}
-            title={label} aria-label={label}>
-            {playing ? <Pause size={15} /> : <Play size={15} />}
-          </button>
-        )}
+          onPointerMove={previewLayer} onPointerLeave={clearHover} onClick={event => choose(pick(event))} />
+        <div className="stack-controls" data-theme-overlay="">
+          {layers.map(({ label, tech, detail, light, ink }, i) => (
+            <button type="button" key={i} className={`layer-key layer-${i}`}
+              style={{ '--neon': light, '--day': ink }}
+              aria-pressed={pinned === i}
+              aria-label={`${label} · ${tech}. ${detail}`}
+              onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i); }}
+              onPointerLeave={clearHover}
+              onFocus={event => { if (event.target.matches(':focus-visible')) setHovered(i); }}
+              onBlur={clearHover}
+              onClick={() => choose(i)}>
+              <span>{label}</span><strong>{tech}</strong>
+            </button>
+          ))}
+          {ready && (
+            <button className="scene-toggle" type="button" onClick={() => scene.current.pause(playing)}
+              title={label} aria-label={label}>
+              {playing ? <Pause size={15} /> : <Play size={15} />}
+            </button>
+          )}
+        </div>
       </div>
       <figcaption className="stack-caption">
         <noscript>
@@ -140,7 +158,7 @@ export function StackIllustration() {
         </div>
         <button type="button" onClick={() => {
           setSelected(-1);
-          setHovered(-1);
+          clearHover();
           setStep(last ? -1 : step + 1);
         }}>
           {step < 0 ? 'Ver recorrido' : last ? 'Finalizar' : 'Siguiente'}

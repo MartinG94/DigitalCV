@@ -1,5 +1,7 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { h } from '../components/ui.js';
+import { revealTheme } from './revealTheme.js';
 
 const storageKey = 'digitalcv_theme';
 const ThemeContext = React.createContext(null);
@@ -14,12 +16,13 @@ export function ThemeProvider({ children }) {
   const value = React.useMemo(
     () => ({
       theme,
-      toggleTheme: () => {
-        const next = theme === 'dark' ? 'light' : 'dark';
-        setTheme(next);
+      toggleTheme: event => revealTheme(event.currentTarget, () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
+        // Capturar el ícono y el resto del tema en el mismo fotograma.
+        flushSync(() => setTheme(next));
         try { localStorage.setItem(storageKey, next); } catch { /* Almacenamiento deshabilitado. */ }
-      }
+      })
     }),
     [theme]
   );

@@ -4,6 +4,7 @@ const { setImmediate: nextTurn } = require('node:timers/promises');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
+const { revealTheme } = require('../client/src/context/revealTheme.js');
 const { architectures } = require('../client/src/scene/architectures.js');
 const { posterLayer, posterUrl, textureUrl } = require('../client/src/scene/plateArt.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
@@ -322,6 +323,73 @@ test('cada arquitectura comparte las tres capas, el emblema y la paleta con su i
   assert.deepEqual([.27, .525, .75].map(y => posterLayer(.5, y)), [0, 1, 2]);
   assert.equal(posterLayer(0, .5), -1);
   assert.equal(posterLayer(.5, 0), -1);
+});
+
+test('el puntero ilumina las placas gradualmente sin mover la geometría que detecta el mouse', async t => {
+  const { stack, renderer, intersect, tick } = browser(t);
+  intersect(true);
+  await nextTurn();
+  tick(0);
+  const pose = renderer.render.mock.calls[0].arguments[0];
+  stack.select(-1, 0);
+  tick(40);
+  const first = pose.highlight[0];
+  assert.ok(first > 0 && first < 1);
+  tick(80);
+  assert.ok(pose.highlight[0] > first);
+  stack.select(-1, 1);
+  tick(120);
+  assert.ok(pose.highlight[0] > 0 && pose.highlight[1] > 0);
+  assert.deepEqual(pose.active, [0, 0, 0]);
+
+  stack.select(2);
+  tick(160);
+  const height = pose.active[2];
+  assert.ok(height > 0);
+  stack.select(2, 1);
+  tick(200);
+  assert.ok(pose.active[2] > height);
+  assert.equal(pose.active[1], 0);
+  assert.equal(pose.level, 2);
+  stack.dispose();
+});
+
+test('el cambio de tema alcanza la esquina más alejada y resiste dos cambios seguidos', async t => {
+  const { reduced } = mockWindow(t);
+  const button = { getBoundingClientRect: () => ({ left: 1180, top: 20, width: 40, height: 40 }) };
+  const vars = new Map();
+  const style = { setProperty: (key, value) => vars.set(key, value), removeProperty: key => vars.delete(key) };
+  const root = document.documentElement = { style, dataset: {} };
+  document.querySelector = () => ({ getBoundingClientRect: () => ({ left: 700, top: 180 }) });
+  const update = t.mock.fn();
+  const pending = [];
+  document.startViewTransition = callback => {
+    const { promise, resolve } = Promise.withResolvers();
+    pending.push(resolve);
+    callback();
+    return { ready: Promise.resolve(), finished: promise };
+  };
+  revealTheme(button, update);
+  assert.equal(vars.get('--theme-x'), '1200px');
+  assert.equal(vars.get('--theme-y'), '40px');
+  assert.equal(vars.get('--overlay-origin'), '500px -140px');
+  assert.equal(vars.get('--theme-radius'), Math.ceil(Math.hypot(1200, 860)) + 'px');
+  revealTheme(button, update);
+  pending[0]();
+  await nextTurn();
+  assert.ok('themeSwitch' in root.dataset);
+  pending[1]();
+  await nextTurn();
+  assert.equal(vars.size, 0);
+  assert.ok(!('themeSwitch' in root.dataset));
+
+  reduced.matches = true;
+  revealTheme(button, update);
+  reduced.matches = false;
+  delete document.startViewTransition;
+  revealTheme(button, update);
+  assert.equal(update.mock.callCount(), 4);
+  assert.equal(pending.length, 2);
 });
 
 test('la selección anterior a la carga se conserva y las capas responden incluso en pausa', async t => {

@@ -84,6 +84,47 @@
   box-sizing: border-box;
 }
 
+/* El tema nuevo se expande desde el control de la cabecera, en ambos sentidos. */
+[data-theme-overlay] { view-transition-name: theme-overlay; }
+:root[data-theme-switch]::view-transition { pointer-events: none; }
+:root[data-theme-switch]::view-transition-old(root),
+:root[data-theme-switch]::view-transition-new(root),
+:root[data-theme-switch]::view-transition-old(theme-overlay),
+:root[data-theme-switch]::view-transition-new(theme-overlay) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-theme-switch]::view-transition-new(root),
+:root[data-theme-switch]::view-transition-new(theme-overlay) {
+  --origin: var(--theme-x) var(--theme-y);
+  animation: theme-reveal 520ms cubic-bezier(.42, 0, .67, .65) both;
+}
+:root[data-theme-switch]::view-transition-new(theme-overlay) { --origin: var(--overlay-origin); }
+:root[data-theme-switch] :is(body, a, button, .architecture-picker span) {
+  transition-duration: 0s;
+}
+:root[data-theme-switch] body::after {
+  content: '';
+  position: fixed;
+  z-index: 1100;
+  pointer-events: none;
+  left: var(--theme-x);
+  top: var(--theme-y);
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  animation: theme-ring 400ms ease-out both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--origin)); }
+}
+@keyframes theme-ring {
+  from { transform: translate(-50%, -50%) scale(.2); opacity: .9; }
+  to { transform: translate(-50%, -50%) scale(1.15); opacity: 0; }
+}
+
 html {
   scroll-behavior: smooth;
   background: var(--color-bg);

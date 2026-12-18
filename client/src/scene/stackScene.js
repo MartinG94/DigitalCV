@@ -179,7 +179,7 @@ export async function createStack(canvas, context, signal, design) {
     renderer.setSize(Math.max(1, surface.clientWidth * ratio), Math.max(1, surface.clientHeight * ratio), false);
   }
 
-  function render({ time, x, y, spread, active, level }) {
+  function render({ time, x, y, spread, active, highlight, level }) {
     const wave = Math.sin(time * 0.94);
     stack.position.x = x * 23 + Math.sin(time * 0.65) * 4;
     stack.position.y = 5 + wave * 8 - y * 12;
@@ -189,12 +189,14 @@ export async function createStack(canvas, context, signal, design) {
     stack.scale.setScalar(1 - 0.09 * spread);
     wires.scale.z = 1 + spread * 0.25;
     const strength = Math.max(...active);
+    const emphasis = Math.max(...highlight);
     layers.forEach(({ layer, edge, face }, i) => {
+      // El hover sólo cambia la luz. Mover la malla bajo el puntero altera el siguiente impacto.
       const offset = active[i];
-      layer.position.z = (1 - i) * (130 + spread * 38 + wave * 3) + 6 + offset * 18;
-      layer.rotation.z = (i - 1) * spread * 0.18 + offset * 0.13;
-      layer.scale.setScalar(1 + offset * 0.05);
-      face.color.setScalar(1 + offset * 1.1 - strength * 0.4);
+      layer.position.z = (1 - i) * (130 + spread * 38 + wave * 3) + 6 + offset * 12;
+      layer.rotation.z = (i - 1) * spread * 0.18 + offset * 0.07;
+      layer.scale.setScalar(1 + offset * 0.03);
+      face.color.setScalar(1 + highlight[i] * 0.65 - emphasis * 0.22 + offset * 0.15);
       edge.uniforms.time.value = time;
     });
     // El punto de luz recorre la arista frontal en las coordenadas de la pila.

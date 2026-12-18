@@ -87,6 +87,8 @@ La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse e
 
 Elegí **DigitalCV**, **Salud** o **Android** con un clic, un toque o las flechas del teclado. Podés explorar las placas y sus etiquetas o avanzar paso a paso con **Ver recorrido**. Los ejemplos ilustran cómo se guarda un borrador, cómo se reservaría un turno y cómo se registra una toma sin conexión. Son explicaciones locales y no generan operaciones reales.
 
+Al pasar el mouse se ilumina la placa. Solo se eleva al seleccionarla o avanzar en el recorrido. El cambio de tema se expande en círculo desde el botón y mantiene la escena en movimiento. Con movimiento reducido o sin soporte para View Transitions, el tema se aplica directamente.
+
 Los textos, los colores y los símbolos se definen en [architectures.js](client/src/scene/architectures.js). Cada opción usa tres capas. Cambiar de arquitectura conserva el lienzo, la pausa y el seguimiento del puntero.
 
 La escena arranca automáticamente al entrar en pantalla. Si el sistema pide movimiento reducido, la escena se mueve más despacio y las capas se seleccionan sin transición. Si el navegador no admite WebGL2, se puede explorar cada arquitectura sobre una ilustración SVG. Sin JavaScript, la portada pública permite desplegar la explicación de cada recorrido.

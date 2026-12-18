@@ -20,8 +20,8 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   let frame;
   let last;
   let dirty = true;
-  const target = { x: 0, y: 0, spread: 0, layer: -1 };
-  const pose = { x: 0, y: 0, spread: 0, active: [0, 0, 0], level: 0, time: 0 };
+  const target = { x: 0, y: 0, spread: 0, layer: -1, highlight: -1 };
+  const pose = { x: 0, y: 0, spread: 0, active: [0, 0, 0], highlight: [0, 0, 0], level: 0, time: 0 };
 
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -61,9 +61,10 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
           pose[key] += (target[key] * intensity - pose[key]) * ease;
         }
       }
-      const focus = paused || reduced.matches ? 1 : 1 - Math.exp(-7 * dt);
+      const focus = paused || reduced.matches ? 1 : 1 - Math.exp(-5.5 * dt);
       pose.active.forEach((value, i) => {
         pose.active[i] += ((i === target.layer ? 1 : 0) - value) * focus;
+        pose.highlight[i] += ((i === target.highlight ? 1 : 0) - pose.highlight[i]) * focus;
       });
       if (target.layer >= 0) pose.level += (target.layer - pose.level) * focus;
       const pulse = reduced.matches || paused ? 0 : 0.44 * Math.sin(Math.PI * transition) ** 2;
@@ -195,10 +196,11 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
       if (!scene || surface === dock) return -1;
       return scene.pick(x, y);
     },
-    select(layer) {
-      if (target.layer === layer) return;
-      if (target.layer < 0 && layer >= 0) pose.level = layer;
+    select(layer, highlight = layer) {
+      if (target.layer === layer && target.highlight === highlight) return;
+      if (layer >= 0 && Math.max(...pose.active) < 0.01) pose.level = layer;
       target.layer = layer;
+      target.highlight = highlight;
       if (paused) {
         dirty = true;
         sync();
