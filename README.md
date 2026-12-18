@@ -83,9 +83,13 @@ La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.
 
 Las etiquetas de habilidades, proyectos y experiencia usan [React Icons](https://react-icons.github.io/react-icons/) y [Lucide](https://lucide.dev/). Al agregar una tecnología nueva, registrá su nombre y sus variantes en [SkillIcon.js](client/src/components/SkillIcon.js). Si no hay una coincidencia, se muestra el nombre junto a un símbolo de código.
 
-La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse en toda la ventana. Al bajar, se reduce y queda en la esquina inferior derecha o junto a MG en celulares. Al volver a la portada recupera su tamaño. Desde allí podés pausar la animación y explorar **Interfaz**, **API** y **Datos** con el puntero, el teclado o un toque.
+La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse en toda la ventana. Al bajar, se reduce y queda en la esquina inferior derecha o junto a MG en celulares. Al volver a la portada recupera su tamaño.
 
-La escena arranca automáticamente al entrar en pantalla. Si el sistema pide movimiento reducido, la escena se mueve más despacio y los bloques recorren una distancia menor al aparecer. Si el navegador no admite WebGL2, se conserva la ilustración y siguen disponibles las explicaciones de cada capa.
+Elegí **DigitalCV**, **Salud** o **Android** con un clic, un toque o las flechas del teclado. Podés explorar las placas y sus etiquetas o avanzar paso a paso con **Ver recorrido**. Los ejemplos ilustran cómo se guarda un borrador, cómo se reservaría un turno y cómo se registra una toma sin conexión. Son explicaciones locales y no generan operaciones reales.
+
+Los textos, los colores y los símbolos se definen en [architectures.js](client/src/scene/architectures.js). Cada opción usa tres capas. Cambiar de arquitectura conserva el lienzo, la pausa y el seguimiento del puntero.
+
+La escena arranca automáticamente al entrar en pantalla. Si el sistema pide movimiento reducido, la escena se mueve más despacio y las capas se seleccionan sin transición. Si el navegador no admite WebGL2, se puede explorar cada arquitectura sobre una ilustración SVG. Sin JavaScript, la portada pública permite desplegar la explicación de cada recorrido.
 
 ### Pruebas y alertas de dependencias
 

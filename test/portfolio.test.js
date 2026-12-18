@@ -4,6 +4,8 @@ const { setImmediate: nextTurn } = require('node:timers/promises');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { mountStack } = require('../client/src/scene/mountStack.js');
+const { architectures } = require('../client/src/scene/architectures.js');
+const { posterLayer, posterUrl, textureUrl } = require('../client/src/scene/plateArt.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
 const { HeroSection, ProjectsSection, EducationSection, SkillsSection, AchievementsSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
@@ -234,8 +236,12 @@ function browser(t, { reduce = false, context = {} } = {}) {
     style: { removeProperty(key) { delete this[key]; } }
   });
   canvas.getContext = t.mock.fn(() => context);
-  const renderer = { dispose: t.mock.fn(), resize: t.mock.fn(), render: t.mock.fn() };
-  const load = t.mock.fn(async () => ({ createStack: () => renderer }));
+  const renderer = {
+    dispose: t.mock.fn(), resize: t.mock.fn(), render: t.mock.fn(),
+    changeArchitecture: t.mock.fn(async () => true), pick: t.mock.fn(() => 1)
+  };
+  const createStack = t.mock.fn(() => renderer);
+  const load = t.mock.fn(async () => ({ createStack }));
   const statuses = [];
   const stack = mountStack(figure, canvas, state => statuses.push(state), load);
   const observed = observers[0].observed;
@@ -245,7 +251,7 @@ function browser(t, { reduce = false, context = {} } = {}) {
     frames.delete(key);
     callback(now);
   };
-  return { stack, canvas, renderer, load, frames, intersect, tick, statuses, reduced, pointer, home, figure, dock, observed };
+  return { stack, canvas, renderer, load, createStack, frames, intersect, tick, statuses, reduced, pointer, home, figure, dock, observed };
 }
 
 test('los bloques repiten la entrada en ambos sentidos solo después de salir y respetan el foco', t => {
@@ -296,6 +302,76 @@ test('los bloques repiten la entrada en ambos sentidos solo después de salir y 
   assert.ok(blocks.every(node => !node.dataset.reveal && !node.dataset.from && !node.style['--reveal-delay']));
   delete window.IntersectionObserver;
   assert.equal(revealContent(root), undefined);
+});
+
+test('cada arquitectura comparte las tres capas, el emblema y la paleta con su ilustración sin WebGL', () => {
+  assert.deepEqual(architectures.map(design => design.layers.map(layer => layer.tech)), [
+    ['React', 'Express', 'Turso'], ['ASP.NET', '.NET', 'Oracle'], ['Compose', 'Kotlin', 'SQLite']
+  ]);
+  assert.equal(new Set(architectures.map(design => design.symbol)).size, 3);
+  for (const design of architectures) {
+    const svg = decodeURIComponent(posterUrl(design));
+    assert.ok(svg.includes(design.symbol));
+    assert.ok(decodeURIComponent(textureUrl(design, 0)).includes(design.symbol));
+    for (const [i, layer] of design.layers.entries()) {
+      assert.ok(layer.detail);
+      assert.ok(svg.includes(layer.light));
+      assert.ok(decodeURIComponent(textureUrl(design, i)).includes(layer.light));
+    }
+  }
+  assert.deepEqual([.27, .525, .75].map(y => posterLayer(.5, y)), [0, 1, 2]);
+  assert.equal(posterLayer(0, .5), -1);
+  assert.equal(posterLayer(.5, 0), -1);
+});
+
+test('la selección anterior a la carga se conserva y las capas responden incluso en pausa', async t => {
+  const { stack, renderer, load, createStack, frames, intersect, tick, statuses } = browser(t);
+  await stack.changeArchitecture(architectures[1]);
+  assert.equal(stack.pick(.5, .5), -1);
+  intersect(true);
+  await nextTurn();
+  tick(0);
+  assert.equal(createStack.mock.calls[0].arguments[3], architectures[1]);
+  assert.equal(stack.pick(.5, .5), 1);
+  stack.pause(true);
+  assert.equal(frames.size, 0);
+  await stack.changeArchitecture(architectures[2]);
+  stack.select(2);
+  tick(100);
+  const [pose] = renderer.render.mock.calls.at(-1).arguments;
+  assert.equal(pose.time, 0);
+  assert.deepEqual(pose.active, [0, 0, 1]);
+  assert.equal(pose.level, 2);
+  assert.equal(frames.size, 0);
+  assert.equal(statuses.at(-1), 'paused');
+  assert.equal(renderer.changeArchitecture.mock.calls[0].arguments[0], architectures[2]);
+  assert.equal(load.mock.callCount(), 1);
+  stack.dispose();
+});
+
+test('la señal recorre las placas y el cambio de arquitectura respeta movimiento reducido', async t => {
+  const { stack, renderer, intersect, tick, reduced, home } = browser(t);
+  // Dejar la figura debajo del encabezado para aislar el pulso del efecto de scroll.
+  home.top = 160;
+  window.dispatchEvent(new Event('scroll'));
+  intersect(true);
+  await nextTurn();
+  tick(0);
+  stack.select(0);
+  tick(50);
+  stack.select(1);
+  tick(100);
+  const pose = () => renderer.render.mock.calls.at(-1).arguments[0];
+  assert.ok(pose().level > 0 && pose().level < 1);
+  await stack.changeArchitecture(architectures[1]);
+  tick(150);
+  assert.ok(pose().spread > 0);
+  reduced.matches = true;
+  stack.select(2);
+  tick(200);
+  assert.equal(pose().level, 2);
+  assert.equal(pose().spread, 0);
+  stack.dispose();
 });
 
 test('la misma escena sigue al mouse en toda la ventana, incluso al quedar en la esquina', async t => {

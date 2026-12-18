@@ -1,3 +1,5 @@
+import { architectures } from './architectures.js';
+
 const loadScene = () => import('./stackScene.js');
 
 export function mountStack(figure, canvas, onStatus, load = loadScene) {
@@ -13,11 +15,13 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   let paused = false;
   let loading = false;
   let scene;
+  let design = architectures[0];
+  let transition = 0;
   let frame;
   let last;
   let dirty = true;
   const target = { x: 0, y: 0, spread: 0, layer: -1 };
-  const pose = { x: 0, y: 0, spread: 0, active: [0, 0, 0], time: 0 };
+  const pose = { x: 0, y: 0, spread: 0, active: [0, 0, 0], level: 0, time: 0 };
 
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -49,17 +53,21 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
       if (dirty) scene.resize(surface);
       if (!paused) {
         const ease = 1 - Math.exp(-9 * dt);
+        transition = Math.max(0, transition - dt / 0.65);
         // La preferencia del sistema atenúa el movimiento sin interrumpir la escena.
         const intensity = reduced.matches ? 0.55 : 1;
         pose.time += dt * intensity;
         for (const key of ['x', 'y', 'spread']) {
           pose[key] += (target[key] * intensity - pose[key]) * ease;
         }
-        pose.active.forEach((value, i) => {
-          pose.active[i] += ((i === target.layer ? 1 : 0) - value) * ease;
-        });
       }
-      scene.render(pose);
+      const focus = paused || reduced.matches ? 1 : 1 - Math.exp(-7 * dt);
+      pose.active.forEach((value, i) => {
+        pose.active[i] += ((i === target.layer ? 1 : 0) - value) * focus;
+      });
+      if (target.layer >= 0) pose.level += (target.layer - pose.level) * focus;
+      const pulse = reduced.matches || paused ? 0 : 0.44 * Math.sin(Math.PI * transition) ** 2;
+      scene.render(pulse ? { ...pose, spread: Math.min(1, pose.spread + pulse) } : pose);
       if (dirty) onStatus(paused ? 'paused' : 'playing');
       dirty = false;
       if (!paused) frame = requestAnimationFrame(draw);
@@ -75,12 +83,28 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
       if (!context) return fallback();
       const { createStack } = await load();
       if (signal.aborted) return;
-      const result = await createStack(canvas, context, signal);
+      const initial = design;
+      const result = await createStack(canvas, context, signal, initial);
       if (signal.aborted) return result?.dispose();
       scene = result;
+      if (initial !== design) changeArchitecture(design);
       sync();
     } catch {
       fallback();
+    }
+  }
+
+  async function changeArchitecture(next) {
+    design = next;
+    if (!scene) return;
+    try {
+      if (await scene.changeArchitecture(next)) {
+        transition = paused || reduced.matches ? 0 : 1;
+        dirty = true;
+        sync();
+      }
+    } catch {
+      if (next === design) fallback();
     }
   }
 
@@ -166,7 +190,20 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   sync();
 
   return {
-    select(layer) { target.layer = layer; },
+    changeArchitecture,
+    pick(x, y) {
+      if (!scene || surface === dock) return -1;
+      return scene.pick(x, y);
+    },
+    select(layer) {
+      if (target.layer === layer) return;
+      if (target.layer < 0 && layer >= 0) pose.level = layer;
+      target.layer = layer;
+      if (paused) {
+        dirty = true;
+        sync();
+      }
+    },
     pause(value) {
       paused = value;
       if (scene) onStatus(paused ? 'paused' : 'playing');

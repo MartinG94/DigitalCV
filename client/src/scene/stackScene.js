@@ -2,9 +2,9 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry,
   ExtrudeGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PlaneGeometry,
-  Scene, ShaderMaterial, Shape, SRGBColorSpace, Texture, WebGLRenderer
+  Raycaster, Scene, ShaderMaterial, Shape, SphereGeometry, SRGBColorSpace, Texture, WebGLRenderer
 } from 'three';
-import { plates, textureUrl } from './plateArt.js';
+import { textureUrl } from './plateArt.js';
 
 function plateGeometry() {
   const shape = new Shape();
@@ -82,15 +82,17 @@ function connectingLines() {
   return new LineSegments(geometry, new LineBasicMaterial({ color: 0x92daff, transparent: true, opacity: 0.65 }));
 }
 
-async function loadFace(index) {
-  const image = new Image();
-  image.src = textureUrl(index);
-  await image.decode();
-  return image;
+function loadFaces(design) {
+  return Promise.all(design.layers.map(async (_, i) => {
+    const image = new Image();
+    image.src = textureUrl(design, i);
+    await image.decode();
+    return image;
+  }));
 }
 
-export async function createStack(canvas, context, signal) {
-  const images = await Promise.all(plates.map((_, i) => loadFace(i)));
+export async function createStack(canvas, context, signal, design) {
+  const images = await loadFaces(design);
   if (signal.aborted) return null;
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   const scene = new Scene();
@@ -104,7 +106,7 @@ export async function createStack(canvas, context, signal) {
 
   const slab = plateGeometry();
   const halo = new PlaneGeometry(448, 448);
-  const layers = plates.map(({ light }, i) => {
+  const layers = design.layers.map(({ light }, i) => {
     const texture = new Texture(images[i]);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -114,16 +116,17 @@ export async function createStack(canvas, context, signal) {
     const layer = new Group();
     const glow = new Mesh(halo, glowMaterial(light));
     glow.position.z = -26;
-    layer.add(new Mesh(slab, [face, edge]), glow);
+    const plate = new Mesh(slab, [face, edge]);
+    layer.add(plate, glow);
     stack.add(layer);
-    return { layer, edge, face };
+    return { layer, plate, edge, face, glow };
   });
   const wires = connectingLines();
   stack.add(wires);
   const cube = new BoxGeometry(1, 1, 1);
   const edges = new EdgesGeometry(cube);
   const satellites = [[192, 193, 21], [-233, 69, 16], [214, -152, 27], [-165, -201, 11]].map(([x, y, size], i) => {
-    const { light, shade } = plates[i % 3];
+    const { light, shade } = design.layers[i % 3];
     const mesh = new Mesh(cube, new MeshStandardMaterial({ color: shade, metalness: 0.35, roughness: 0.2 }));
     mesh.add(new LineSegments(edges, new LineBasicMaterial({ color: light })));
     mesh.scale.setScalar(size);
@@ -131,13 +134,52 @@ export async function createStack(canvas, context, signal) {
     return { mesh, x, y };
   });
 
+  // Sólo las placas reciben impactos. El halo y los cubos son decorativos.
+  const ray = new Raycaster();
+  const faces = layers.map(({ plate }) => plate);
+  function pick(x, y) {
+    ray.setFromCamera({ x: 2 * x - 1, y: 1 - 2 * y }, camera);
+    const [hit] = ray.intersectObjects(faces, false);
+    return hit ? faces.indexOf(hit.object) : -1;
+  }
+
+  const packet = new Group();
+  const sphere = new SphereGeometry(1, 16, 12);
+  const core = new Mesh(sphere, new MeshBasicMaterial({ color: 0xffffff }));
+  const aura = new Mesh(sphere, new MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false }));
+  packet.add(core, aura);
+  stack.add(packet);
+
+  let version = 0;
+  async function changeArchitecture(next) {
+    const request = ++version;
+    if (next === design) return false;
+    const decoded = await loadFaces(next);
+    // Mantener una sola escena y tres texturas aunque se alterne rápidamente.
+    if (signal.aborted || request !== version) return false;
+    layers.forEach(({ face, glow, edge }, i) => {
+      const { light } = next.layers[i];
+      face.map.image = decoded[i];
+      face.map.needsUpdate = true;
+      edge.uniforms.tint.value.set(light).convertLinearToSRGB();
+      glow.material.uniforms.tint.value.copy(edge.uniforms.tint.value);
+    });
+    satellites.forEach(({ mesh }, i) => {
+      const { light, shade } = next.layers[i % 3];
+      mesh.material.color.set(shade);
+      mesh.children[0].material.color.set(light);
+    });
+    design = next;
+    return true;
+  }
+
   function resize(surface) {
     // En miniatura conviene suavizar los bordes incluso en pantallas de baja densidad.
     const ratio = surface.clientWidth < 160 ? 2 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setSize(Math.max(1, surface.clientWidth * ratio), Math.max(1, surface.clientHeight * ratio), false);
   }
 
-  function render({ time, x, y, spread, active }) {
+  function render({ time, x, y, spread, active, level }) {
     const wave = Math.sin(time * 0.94);
     stack.position.x = x * 23 + Math.sin(time * 0.65) * 4;
     stack.position.y = 5 + wave * 8 - y * 12;
@@ -146,14 +188,26 @@ export async function createStack(canvas, context, signal) {
     stack.rotation.z = -Math.PI / 4 + x * 0.3 + Math.sin(time * 0.48) * 0.1 + spread * 0.22;
     stack.scale.setScalar(1 - 0.09 * spread);
     wires.scale.z = 1 + spread * 0.25;
+    const strength = Math.max(...active);
     layers.forEach(({ layer, edge, face }, i) => {
       const offset = active[i];
       layer.position.z = (1 - i) * (130 + spread * 38 + wave * 3) + 6 + offset * 18;
       layer.rotation.z = (i - 1) * spread * 0.18 + offset * 0.13;
       layer.scale.setScalar(1 + offset * 0.05);
-      face.color.setScalar(1 + offset * 0.7);
+      face.color.setScalar(1 + offset * 1.1 - strength * 0.4);
       edge.uniforms.time.value = time;
     });
+    // El punto de luz recorre la arista frontal en las coordenadas de la pila.
+    packet.visible = strength > 0.01;
+    if (packet.visible) {
+      const from = Math.min(1, Math.floor(level));
+      const to = from + 1;
+      const z = i => layers[i].layer.position.z - 10;
+      packet.position.set(153, -153, z(from) + (z(to) - z(from)) * (level - from));
+      core.scale.setScalar(4.2 * strength);
+      aura.scale.setScalar((10 + Math.sin(time * 5) * 1.5) * strength);
+      aura.material.color.set(design.layers[Math.round(level)].light);
+    }
     satellites.forEach(({ mesh, x: left, y: top }, i) => {
       mesh.rotation.set(time * 0.22 + i, time * 0.3, 0.55 + i);
       mesh.position.set(left + x * 34, top + Math.sin(time + i) * 10 - y * 22, 55);
@@ -174,5 +228,5 @@ export async function createStack(canvas, context, signal) {
     renderer.dispose();
   }
 
-  return { render, resize, dispose };
+  return { render, resize, pick, changeArchitecture, dispose };
 }

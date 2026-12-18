@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pause, Play } from 'lucide-react';
-import { plates, poster } from '../scene/plateArt.js';
+import { ArrowRight, Check, CodeXml, HeartPulse, Pause, Play, Route, Smartphone } from 'lucide-react';
+import { architectures } from '../scene/architectures.js';
+import { posterLayer, posterUrl } from '../scene/plateArt.js';
 import { mountStack } from '../scene/mountStack.js';
 
-function CircuitLines() {
+function CircuitLines({ layers }) {
   return (
     <svg className="circuit-lines" viewBox="0 0 640 560" fill="none" aria-hidden="true">
       <g stroke="currentColor" strokeWidth="0.9">
@@ -13,9 +14,29 @@ function CircuitLines() {
       </g>
       {Array.from({ length: 54 }, (_, i) => (
         <circle key={i} cx={32 + i * 307 % 580} cy={18 + i * 151 % 515} r={i % 7 === 0 ? 2 : 1}
-          opacity={0.22 + (i % 5) * 0.14} fill={plates[i % 3].light} />
+          opacity={0.22 + (i % 5) * 0.14} fill={layers[i % 3].light} />
       ))}
     </svg>
+  );
+}
+
+const icons = { digitalcv: CodeXml, salud: HeartPulse, android: Smartphone };
+
+function ArchitecturePicker({ design, onChange }) {
+  const group = React.useId();
+  return (
+    <div className="architecture-picker" role="radiogroup" aria-label="Elegir arquitectura">
+      {architectures.map(option => {
+        const Icon = icons[option.id];
+        return (
+          <label key={option.id}>
+            <input type="radio" name={group} value={option.id} checked={option === design}
+              onChange={() => onChange(option)} />
+            <span><Icon size={17} aria-hidden="true" />{option.name}</span>
+          </label>
+        );
+      })}
+    </div>
   );
 }
 
@@ -27,46 +48,105 @@ export function StackIllustration() {
   const playing = status === 'playing';
   const ready = playing || status === 'paused';
   const label = playing ? 'Pausar animación' : 'Reanudar animación';
+  const [design, setDesign] = React.useState(architectures[0]);
   const [selected, setSelected] = React.useState(-1);
   const [hovered, setHovered] = React.useState(-1);
-  const active = hovered >= 0 ? hovered : selected;
+  const [step, setStep] = React.useState(-1);
+  const active = step >= 0 ? step : hovered >= 0 ? hovered : selected;
+  const { layers } = design;
+  const last = step === layers.length - 1;
+  const ActionIcon = step < 0 ? Route : last ? Check : ArrowRight;
+  const poster = React.useMemo(() => ready ? null : posterUrl(design, active), [ready, design, active]);
 
   React.useEffect(() => {
     if (!window.matchMedia || !window.ResizeObserver) return;
     scene.current = mountStack(figure.current, canvas.current, setStatus);
     return () => scene.current.dispose();
   }, []);
+  React.useEffect(() => { scene.current?.changeArchitecture(design); }, [design]);
   React.useEffect(() => { scene.current?.select(active); }, [active]);
 
+  function reset() {
+    setSelected(-1);
+    setHovered(-1);
+    setStep(-1);
+  }
+
+  function choose(index) {
+    if (index < 0) return;
+    setStep(-1);
+    setSelected(selected === index ? -1 : index);
+    setHovered(-1);
+  }
+
+  function pick(event) {
+    const rect = (ready ? canvas.current : figure.current).getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    return ready ? scene.current.pick(x, y) : posterLayer(x, y);
+  }
+
   return (
-    <figure ref={figure} className="stack-figure" aria-label="Arquitectura de DigitalCV">
-      <div className="stack-art" aria-hidden="true" role="presentation">
-        <CircuitLines />
-        {!ready && <img className="stack-poster" src={poster} width="640" height="560" alt="" />}
+    <figure className="stack-explorer" aria-label={`Arquitectura de ${design.name}`}
+      style={{ '--top': layers[0].light, '--middle': layers[1].light, '--bottom': layers[2].light, '--top-ink': layers[0].ink }}>
+      <ArchitecturePicker design={design} onChange={option => { reset(); setDesign(option); }} />
+      <div ref={figure} className="stack-figure">
+        <div className="stack-art" aria-hidden="true" role="presentation">
+          <CircuitLines layers={layers} />
+          {poster && <img className="stack-poster" src={poster} width="640" height="560" alt="" />}
+        </div>
+        <div className="stack-dock" aria-hidden="true">
+          <canvas className={ready ? 'is-rendered' : ''} ref={canvas} aria-hidden="true" role="presentation" />
+        </div>
+        <div className="stack-surface" aria-hidden="true" data-hit={hovered >= 0}
+          onPointerMove={event => { if (event.pointerType === 'mouse') setHovered(pick(event)); }}
+          onPointerLeave={() => setHovered(-1)} onClick={event => choose(pick(event))} />
+        {layers.map(({ label, tech, detail, light, ink }, i) => (
+          <button type="button" key={i} className={`layer-key layer-${i}`}
+            style={{ '--neon': light, '--day': ink }}
+            aria-pressed={step >= 0 ? step === i : selected === i}
+            aria-label={`${label} · ${tech}. ${detail}`}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i); }}
+            onPointerLeave={() => setHovered(-1)}
+            onFocus={event => { if (event.target.matches(':focus-visible')) setHovered(i); }}
+            onBlur={() => setHovered(-1)}
+            onClick={() => choose(i)}>
+            <span>{label}</span><strong>{tech}</strong>
+          </button>
+        ))}
+        {ready && (
+          <button className="scene-toggle" type="button" onClick={() => scene.current.pause(playing)}
+            title={label} aria-label={label}>
+            {playing ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+        )}
       </div>
-      <div className="stack-dock" aria-hidden="true">
-        <canvas className={ready ? 'is-rendered' : ''} ref={canvas} aria-hidden="true" role="presentation" />
-      </div>
-      {plates.map(({ label, detail }, i) => (
-        <button type="button" key={label} className={`layer-key layer-${i}`}
-          aria-pressed={selected === i} aria-label={`${label}. ${detail}`}
-          onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i); }}
-          onPointerLeave={() => setHovered(-1)}
-          onFocus={event => { if (event.target.matches(':focus-visible')) setHovered(i); }}
-          onBlur={() => setHovered(-1)}
-          onClick={() => { setSelected(selected === i ? -1 : i); setHovered(-1); }}>
-          {label}
+      <figcaption className="stack-caption">
+        <noscript>
+          <div className="stack-guide">
+            {architectures.map(option => (
+              <details key={option.id}>
+                <summary>{option.name} · {option.action}</summary>
+                <ol>
+                  {option.layers.map(layer => <li key={layer.label}>{layer.detail}</li>)}
+                </ol>
+              </details>
+            ))}
+          </div>
+        </noscript>
+        <div aria-live="polite" aria-atomic="true">
+          {step >= 0 && <strong>{step + 1} / {layers.length} · </strong>}
+          {layers[active]?.detail || design.action}
+        </div>
+        <button type="button" onClick={() => {
+          setSelected(-1);
+          setHovered(-1);
+          setStep(last ? -1 : step + 1);
+        }}>
+          {step < 0 ? 'Ver recorrido' : last ? 'Finalizar' : 'Siguiente'}
+          <ActionIcon size={17} aria-hidden="true" />
         </button>
-      ))}
-      <figcaption aria-live="polite">
-        {plates[active]?.detail}
       </figcaption>
-      {ready && (
-        <button className="scene-toggle" type="button" onClick={() => scene.current.pause(playing)}
-          title={label} aria-label={label}>
-          {playing ? <Pause size={15} /> : <Play size={15} />}
-        </button>
-      )}
     </figure>
   );
 }

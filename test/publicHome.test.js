@@ -86,6 +86,10 @@ test('la portada entrega la misma versión pública al navegador y al buscador',
     assert.doesNotMatch(html, /Borrador reservado|Detalle reservado|Materia privada|studyPlan|<script>texto|noindex/);
     const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
     assert.match(main, /<h1>Nombre de prueba/);
+    assert.match(main, /aria-label="Elegir arquitectura".*DigitalCV.*Salud.*Android/s);
+    assert.match(main, /class="stack-poster"/);
+    assert.match(main, /Guardar un borrador/);
+    assert.match(main, /<noscript>.*reserva de turno.*SQLite.*<\/noscript>/s);
     assert.match(main, /class="current-job" href="#experiencia".*Centro de ejemplo/s);
     assert.match(main, /id="inicio".*id="experiencia".*id="proyectos"/s);
     assert.match(html, /<nav[^>]*>.*href="#experiencia".*href="#proyectos".*<\/nav>/s);
