@@ -97,8 +97,8 @@ export function publishDraft(revision) {
   return request('/api/admin/publish', { method: 'POST', body: JSON.stringify({ revision }) });
 }
 
-export function getStatsSummary() {
-  return request('/api/admin/metrics/summary');
+export function getStatsSummary(days = 0, full = false) {
+  return request('/api/admin/metrics/summary?days=' + days + (full ? '&recent=50' : ''));
 }
 
 export function getRecentEvents(limit = 50) {

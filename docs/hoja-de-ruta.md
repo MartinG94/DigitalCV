@@ -83,6 +83,6 @@ Martín eligió Vercel para el sitio y Turso para toda la persistencia. El [proc
 | 3 | Arquitecturas seleccionables en Three.js | Implementada |
 | 4 | [Generación del CV breve en PDF](../README.md#cv-en-pdf) | Implementada |
 | 5 | [Habilidades interactivas](../README.md#habilidades-interactivas) | Implementada |
-| 6 | Dashboard avanzado | Pendiente |
+| 6 | [Dashboard avanzado](../README.md#métricas-de-interés) | Implementada |
 | 7 | Laboratorio tecnológico | Pendiente |
 | 8 | Internacionalización y SEO | Pendiente |

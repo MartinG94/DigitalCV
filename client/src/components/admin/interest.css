@@ -1,0 +1,182 @@
+.interest-report {
+  margin-bottom: 24px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  --chart: var(--color-accent);
+  --chart-blue: #245db4;
+  --chart-purple: #7540b5;
+}
+
+[data-theme="dark"] .interest-report {
+  --chart-blue: #7ebcff;
+  --chart-purple: #c9a1ff;
+}
+
+.interest-report :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.interest-report :is(summary, button:not(:disabled), select) { cursor: pointer; }
+.interest-report .admin-page-title { align-items: center; }
+.interest-report h2 { margin: 0; font-size: 1.35rem; }
+.interest-report p, .interest-report small, .interest-report time { color: var(--color-text-muted); }
+.interest-report p { margin-bottom: 0; font-size: .9rem; }
+.interest-report .admin-panel { box-shadow: none; border-radius: 14px; }
+.interest-report :is(.interest-totals, .interest-rankings) > .admin-panel { margin: 0; }
+.interest-heading, .interest-period, .interest-period label, .interest-report .btn {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.interest-report .btn, .interest-period select { height: 42px; font-size: .9rem; }
+.interest-period label { margin: 0; color: var(--color-text-secondary); font-size: .875rem; font-weight: 650; }
+.interest-period select {
+  max-width: 100%;
+  min-width: 0;
+  padding-inline: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.interest-period .btn { width: 42px; padding: 0; justify-content: center; }
+.interest-heading { justify-content: space-between; margin: 28px 0 14px; }
+.interest-heading p { margin-top: 4px; }
+.interest-note { margin-top: 12px; }
+
+.interest-totals, .interest-rankings {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.interest-rankings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.interest-projects { --chart: var(--chart-blue); }
+.interest-skills { --chart: var(--chart-purple); }
+.interest-visits { --chart: var(--color-text-secondary); }
+.interest-report :is(.interest-totals, .interest-ranking) h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  letter-spacing: -.02em;
+}
+.interest-report h2 svg { color: var(--chart); flex-shrink: 0; }
+.interest-totals .admin-panel { padding: 16px 18px; display: flex; flex-direction: column; }
+.interest-totals h2 { font-size: .92rem; color: var(--color-text-secondary); margin-bottom: auto; }
+.interest-totals strong { font-size: 2rem; letter-spacing: -.04em; line-height: 1.2; margin-top: 12px; }
+.interest-totals small { margin-top: 5px; font-size: .8rem; }
+.interest-ranking p { margin: 8px 0 6px; min-height: 3.2em; line-height: 1.55; font-size: .85rem; }
+.interest-ranking ol, .interest-traffic :is(ol, ul) { margin: 0; list-style: none; padding: 0; }
+.interest-ranking li + li { border-top: 1px solid var(--color-border); }
+.interest-ranking summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px 10px;
+  padding-block: 11px;
+  color: var(--color-text);
+  font-size: .95rem;
+  font-weight: 700;
+  list-style: none;
+}
+.interest-ranking summary::-webkit-details-marker { display: none; }
+.interest-ranking summary:hover, .interest-ranking [open] summary { color: var(--chart); }
+.interest-ranking summary svg { color: var(--color-text-muted); }
+.interest-ranking [open] summary svg { transform: rotate(180deg); }
+.interest-ranking small { grid-column: 1 / -1; font-size: .8rem; font-weight: 500; }
+.interest-bar { grid-column: 1 / -1; height: 5px; border-radius: 8px; background: var(--color-bg-muted); }
+.interest-bar span { display: block; height: 100%; background: var(--chart); border-radius: inherit; }
+.interest-breakdown { margin: 12px 0 0; font-size: .87rem; }
+.interest-ranking .interest-breakdown {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-soft);
+}
+.interest-breakdown div { display: flex; justify-content: space-between; gap: 12px; }
+.interest-breakdown div + div { margin-top: 8px; }
+.interest-report dt { font-weight: 550; color: var(--color-text-secondary); }
+.interest-report dd { margin: 0; font-weight: 750; white-space: nowrap; }
+.interest-more {
+  min-height: 38px;
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--chart);
+  font-size: .9rem;
+  font-weight: 750;
+}
+.interest-more:hover { text-decoration: underline; }
+.interest-empty {
+  padding: 18px;
+  background: var(--color-bg-soft);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: .88rem;
+  line-height: 1.6;
+}
+.interest-contacts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 16px 0 0;
+  gap: 14px;
+}
+.interest-contacts dt { font-size: .86rem; }
+.interest-contacts dd { margin-top: 2px; font-size: 1.2rem; }
+.interest-help { margin-top: 14px; }
+.interest-help summary, .interest-traffic summary {
+  color: var(--color-accent);
+  font-size: .9rem;
+  font-weight: 750;
+  padding-block: 8px;
+}
+.interest-help p { max-width: 90ch; margin: 8px 0; }
+.interest-traffic { margin-top: 16px; }
+.interest-traffic details { padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+.interest-traffic h2 { margin: 20px 0 10px; }
+.interest-traffic li { padding: 10px 0; font-size: .9rem; }
+.interest-traffic ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 28px; }
+.interest-traffic ol li { display: flex; justify-content: space-between; }
+.interest-traffic ul li { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; }
+.interest-traffic ul li + li { border-top: 1px solid var(--color-border); }
+
+@media (max-width: 1150px) {
+  .interest-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .interest-rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .interest-rankings .admin-panel { padding: 16px; }
+}
+
+@media (max-width: 760px) {
+  .interest-report .admin-page-title, .interest-heading { align-items: stretch; flex-direction: column; }
+  .interest-report .admin-page-title { margin-bottom: 14px; }
+  .interest-period label, .interest-period select { flex: 1; }
+  .interest-totals, .interest-rankings { gap: 10px; }
+  .interest-totals .admin-panel { padding: 13px; }
+  .interest-totals h2 { font-size: .83rem; }
+  .interest-totals strong { font-size: 1.65rem; }
+  .interest-heading { margin-top: 20px; }
+  .interest-heading .btn { align-self: flex-start; }
+  .interest-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .interest-traffic ul li { grid-template-columns: 1fr; gap: 3px; }
+}
+@media (max-width: 620px) {
+  .interest-rankings { grid-template-columns: 1fr; }
+  .interest-ranking p { min-height: 0; }
+}
+@media (max-width: 576px) {
+  .admin-main:has(.interest-report) .admin-topbar { padding: 10px 12px; gap: 8px; }
+  .admin-main:has(.interest-report) .admin-topbar > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+  .admin-main:has(.interest-report) .admin-topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .admin-main:has(.interest-report) .admin-topbar-actions > * {
+    min-height: 40px;
+    padding-inline: 4px;
+    font-size: .82rem;
+  }
+}

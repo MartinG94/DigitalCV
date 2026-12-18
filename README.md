@@ -24,7 +24,7 @@ El panel permite [guardar, previsualizar y publicar el CV](#flujo-de-publicació
 - CSS adaptable con temas claro y oscuro, fuentes locales y Bootstrap 5 en el panel.
 - Turso con `@libsql/client` para los datos, el PDF y las métricas. En desarrollo se puede usar un archivo libSQL local.
 - Autenticación del administrador por JWT con credenciales desde variables de entorno.
-- Métricas de vistas y clics en `analytics_events`. Los eventos pueden incluir la página de origen y el agente de usuario.
+- Métricas propias de visitas, proyectos, videos y habilidades en `analytics_events`. Los eventos nuevos no guardan el agente de usuario ni la página de origen.
 
 ## Estructura
 
@@ -251,6 +251,17 @@ El interruptor **Habilidades interactivas** en **Resumen** guarda la elección e
 En **Contenido → Proyectos** o **Experiencia**, cargá en **Tecnologías** un nombre por línea. Usá los nombres de **Habilidades**. Al publicar, cada etiqueta vincula la ficha con su habilidad. El [catálogo](client/src/components/skillLinks.js) agrupa variantes como React y React.js. Los textos aportan ejemplos y solo se consultan en fichas ya vinculadas.
 
 La portada destaca hasta ocho habilidades con ejemplos, priorizando las tecnologías principales del perfil. El buscador y el filtro consultan todo el catálogo. Las habilidades sin fichas se muestran sin enlace. Para quitar una asociación, borrá la etiqueta de la ficha y revisá la vista previa antes de publicar.
+
+### Métricas de interés
+
+En **Resumen** elegí 7, 30 o 90 días, o todo el historial disponible. Abrí una fila para ver el desglose. **Ver estadísticas** mantiene el período y agrega visitas diarias, secciones, desplazamiento y actividad reciente. El día sigue la hora de Argentina. Si hay datos del período anterior se muestra la diferencia absoluta. Se conservan los últimos 3000 eventos y se omiten las comparaciones si el recorte afecta la base de cálculo.
+
+- **Proyectos.** Cada reproducción, caso abierto, ampliación de captura o enlace suma una acción. Los enlaces incluyen el salto desde una habilidad. Una ficha visible al 25 % durante 700 ms suma una vista aparte, una vez por carga.
+- **Videos.** Cuenta la primera reproducción efectiva por apertura del visor. El progreso se calcula con los intervalos reproducidos. Adelantar, repetir, pausar o pasar el mouse por la tarjeta no infla el total. Se muestra el promedio y cuántas reproducciones alcanzaron el 90 %.
+- **Habilidades.** Se cuentan las aperturas directas y desde otra habilidad. Las búsquedas quedan fuera. Proyectos y habilidades se agrupan por nombre.
+- **Visitas.** Cada carga de la portada suma una visita. La profundidad registra el mayor tramo de desplazamiento alcanzado, en cuartos. Los registros antiguos sin esta medición quedan fuera del denominador.
+
+La portada envía datos a `POST /api/interaction`. El avance de cada visita o video actualiza un registro con una clave aleatoria de esa apertura. El panel y la vista previa privada quedan excluidos. Los resúmenes requieren sesión en `GET /api/admin/metrics/summary?days=30`. Sin el parámetro se consulta el historial disponible. Ejecutá `node --test test/analytics.test.js` para probar los cálculos y la persistencia en memoria.
 
 ### CV en PDF
 

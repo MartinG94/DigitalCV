@@ -1,90 +1,55 @@
 const express = require('express');
+const { randomUUID } = require('node:crypto');
 const { requireAuth } = require('../middleware/authMiddleware');
 const { createEvent, readEvents, readRecentEvents } = require('../services/analyticsRepository');
+const { buildSummary } = require('../services/analyticsSummary');
 
 const router = express.Router();
 
-function dateKey(timestamp) {
-  return new Date(timestamp).toISOString().slice(0, 10);
-}
-
-function countBy(events, getKey) {
-  const counts = new Map();
-
-  events.forEach((event) => {
-    const key = getKey(event);
-    if (!key) return;
-    counts.set(key, (counts.get(key) || 0) + 1);
-  });
-
-  return [...counts.entries()]
-    .map(([label, count]) => ({ label, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
-function buildSummary(events = []) {
-  const safeEvents = Array.isArray(events) ? events : [];
-  const visits = safeEvents.filter((event) => event.type === 'page_view');
-  const clicks = safeEvents.filter((event) => event.type === 'click');
-  const projectClicks = clicks.filter((event) => event.label?.startsWith('project:'));
-  const topClickedItems = countBy(clicks, (event) => event.target || event.label).slice(0, 8);
-  const topProjects = countBy(projectClicks, (event) => event.label).slice(0, 1);
-  const topSections = countBy(visits, (event) => event.section || event.path).slice(0, 8);
-  const visitsByDay = countBy(visits, (event) => dateKey(event.createdAt))
-    .sort((a, b) => a.label.localeCompare(b.label))
-    .slice(-14);
-
-  return {
-    totalVisits: visits.length,
-    totalClicks: clicks.length,
-    visitsByDay,
-    topSections,
-    topClickedItems,
-    lastVisit: visits[visits.length - 1]?.createdAt || null,
-    profileVisits: visits.filter((event) => event.section === 'profile' || event.section === 'sobre-mi').length,
-    projectVisits: visits.filter((event) => event.section === 'projects' || event.section === 'proyectos').length,
-    contactVisits: visits.filter((event) => event.section === 'contact' || event.section === 'contacto').length,
-    linkedinClicks: clicks.filter((event) => event.target === 'linkedin').length,
-    githubClicks: clicks.filter((event) => event.target === 'github').length,
-    cvClicks: clicks.filter((event) => event.target === 'cv-download').length,
-    topProject: topProjects[0] || null,
-    recentEvents: safeEvents.slice(-10).reverse()
-  };
-}
-
-function cleanEvent(input, req) {
-  const type = input?.type === 'click' ? 'click' : 'page_view';
+function cleanEvent(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const type = input?.type || 'page_view';
+  if (!['page_view', 'click', 'video_play', 'project_view'].includes(type)) return null;
   const event = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    type,
-    path: String(input?.path || req.get('referer') || '/').slice(0, 180),
-    section: input?.section ? String(input.section).slice(0, 80) : undefined,
-    target: input?.target ? String(input.target).slice(0, 80) : undefined,
-    label: input?.label ? String(input.label).slice(0, 140) : undefined,
-    referer: req.get('referer') ? req.get('referer').slice(0, 180) : undefined,
-    userAgent: req.get('user-agent') ? req.get('user-agent').slice(0, 180) : undefined,
-    createdAt: new Date().toISOString()
+    id: randomUUID(),
+    type, createdAt: new Date().toISOString(), path: String(input.path || '/').split(/[?#]/)[0].slice(0, 180)
   };
+  for (const field of ['section', 'target', 'label']) {
+    const text = input?.[field];
+    if (typeof text === 'string' && text.trim()) event[field] = text.trim().slice(0, field === 'label' ? 140 : 80);
+  }
+  if (['video_play', 'project_view'].includes(type) && !/^project:\s*\S/.test(event.label || '')) return null;
+  if (['skill-open', 'skill-related'].includes(event.target) && !/^skill:\s*\S/.test(event.label || '')) return null;
 
-  Object.keys(event).forEach((key) => {
-    if (event[key] === undefined || event[key] === '') delete event[key];
-  });
-
+  // Una clave aleatoria sólo identifica esta carga de página o apertura del video.
+  if (type === 'video_play' || input?.progress !== undefined || input?.eventKey !== undefined) {
+    if (type !== 'video_play' && (type !== 'page_view' || event.section !== 'home')) return null;
+    if (typeof input.eventKey !== 'string' || !/^[a-f0-9]{32}$/.test(input.eventKey)) return null;
+    if (!Number.isInteger(input.progress) || input.progress < 0 || input.progress > 100) return null;
+    if (type === 'page_view' && input.progress % 25 !== 0) return null;
+    event.id = type + '-' + input.eventKey;
+    event.progress = input.progress;
+  }
   return event;
 }
 
 async function handleInteraction(req, res, next) {
   try {
-    await createEvent(cleanEvent(req.body, req));
+    const event = cleanEvent(req.body);
+    if (!event) return res.status(400).json({ message: 'Interacción inválida.' });
+    await createEvent(event);
     res.status(201).json({ ok: true });
   } catch (error) {
     next(error);
   }
 }
 
-async function handleSummary(_req, res, next) {
+async function handleSummary(req, res, next) {
   try {
-    res.json(buildSummary(await readEvents()));
+    const days = req.query.days ?? '0';
+    if (!['0', '7', '30', '90'].includes(days)) return res.status(400).json({ message: 'Período inválido.' });
+    const recent = req.query.recent === '50' ? 50 : 10;
+    res.set('Cache-Control', 'private, no-store').json(buildSummary(await readEvents(), Number(days), Date.now(), recent));
   } catch (error) {
     next(error);
   }
@@ -93,7 +58,7 @@ async function handleSummary(_req, res, next) {
 async function handleRecent(req, res, next) {
   try {
     const limit = Math.min(Number(req.query.limit) || 50, 200);
-    res.json(await readRecentEvents(limit));
+    res.set('Cache-Control', 'private, no-store').json(await readRecentEvents(limit));
   } catch (error) {
     next(error);
   }

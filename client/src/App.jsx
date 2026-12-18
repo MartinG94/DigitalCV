@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { h, LoadingState } from './components/ui.js';
 import { Home } from './pages/Home.jsx';
 import { getCvData } from './services/api.js';
-import { trackEvent } from './services/trackingService.js';
+import { observePortfolio } from './services/interestTracking.js';
 
 const AdminRoutes = React.lazy(() => import('./pages/admin/AdminRoutes.jsx'));
 
@@ -38,7 +38,6 @@ function HomeRoute({ initialData }) {
     dataRequest
       .then((data) => {
         if (!isMounted) return;
-        trackEvent({ type: 'page_view', section: 'home', label: 'Landing principal' });
         if (!initialData) setState({ status: 'success', data, error: null });
       })
       .catch((error) => {
@@ -51,27 +50,14 @@ function HomeRoute({ initialData }) {
   }, [initialData]);
 
   React.useEffect(() => {
-    if (state.status !== 'success' || !('IntersectionObserver' in window)) return undefined;
-
-    const tracked = new Set();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting || tracked.has(entry.target.id)) return;
-          tracked.add(entry.target.id);
-          trackEvent({ type: 'page_view', section: entry.target.id, label: `Section ${entry.target.id}` });
-        });
-      },
-      { threshold: 0.45 }
-    );
-
-    ['sobre-mi', 'experiencia', 'formacion', 'habilidades', 'proyectos', 'logros', 'contacto'].forEach((id) => {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
-    });
-
-    return () => observer.disconnect();
-  }, [state.status]);
+    if (state.status !== 'success') return;
+    let stop;
+    const start = setTimeout(() => { stop = observePortfolio(state.data?.projects); }, 0);
+    return () => {
+      clearTimeout(start);
+      stop?.();
+    };
+  }, [state.status, state.data]);
 
   if (state.error?.status === 404) {
     return h('main', { className: 'loading-screen' },

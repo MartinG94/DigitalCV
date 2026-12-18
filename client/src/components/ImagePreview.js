@@ -2,15 +2,21 @@ import React from 'react';
 import { Maximize2, Play, X } from 'lucide-react';
 import { isMediaUrl, isProjectVideo } from '../../../shared/media.mjs';
 import { h } from './ui.js';
+import { observePlayback } from '../services/interestTracking.js';
+import { trackEvent } from '../services/trackingService.js';
 
 const compactVideos = new Map(import.meta.env?.VIDEO_PREVIEWS);
 
 export function ImagePreview({ title, sources, diploma = false, video }) {
   const dialog = React.useRef(null);
+  const player = React.useRef(null);
   const [active, setActive] = React.useState(null);
   const [failed, setFailed] = React.useState([]);
   const [hover, setHover] = React.useState(false);
   const canPlay = isProjectVideo(video) && !failed.includes(video);
+  React.useLayoutEffect(() => {
+    if (active && canPlay && player.current) return observePlayback(player.current, title);
+  }, [active, canPlay, title]);
   const preview = compactVideos.get(video);
   const images = [...new Set(sources)].filter(src =>
     (isMediaUrl(src) || (diploma && typeof src === 'string' && src.startsWith('blob:'))) && !failed.includes(src)
@@ -41,6 +47,9 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
           setHover(false);
           setActive({ src, label });
           dialog.current.showModal();
+          if (!canPlay && !diploma) {
+            trackEvent({ type: 'click', target: 'project-image', label: 'project:' + title, section: 'proyectos' });
+          }
         }
       },
       poster && h('img', { src: poster, alt: label, loading: 'lazy', decoding: 'async', onError: () => fail(poster) }),
@@ -66,7 +75,7 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
     ),
     active && (canPlay
       ? h('video', {
-        src: active.src, poster: images[0], controls: true, playsInline: true, autoPlay: true, 'aria-label': title,
+        ref: player, src: active.src, poster: images[0], controls: true, playsInline: true, autoPlay: true, 'aria-label': title,
         onError: () => { dialog.current.close(); fail(video); }
       })
       : h('img', { src: active.src, alt: active.label })))

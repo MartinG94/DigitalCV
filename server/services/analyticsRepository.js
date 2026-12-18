@@ -6,9 +6,17 @@ const trim = `DELETE FROM analytics_events WHERE id IN (
 )`;
 
 function insertEvent(event, overwrite) {
+  // Las actualizaciones pueden llegar en otro orden al cerrar el visor o abandonar la página.
+  let conflict = overwrite ? 'UPDATE SET created_at = excluded.created_at, data = excluded.data' : 'NOTHING';
+  if (!overwrite && Number.isInteger(event.progress)) {
+    conflict = `UPDATE SET data = json_set(data, '$.progress', json_extract(excluded.data, '$.progress'))
+      WHERE json_extract(data, '$.type') = json_extract(excluded.data, '$.type')
+        AND json_extract(data, '$.label') IS json_extract(excluded.data, '$.label')
+        AND json_extract(data, '$.progress') < json_extract(excluded.data, '$.progress')`;
+  }
   return {
     sql: `INSERT INTO analytics_events(id, created_at, data) VALUES (?, ?, ?)
-          ON CONFLICT(id) DO ${overwrite ? 'UPDATE SET created_at = excluded.created_at, data = excluded.data' : 'NOTHING'}`,
+          ON CONFLICT(id) DO ${conflict}`,
     args: [event.id, event.createdAt, JSON.stringify(event)]
   };
 }

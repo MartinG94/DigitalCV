@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight, BriefcaseBusiness, ChevronDown, ChevronRight, FolderOpen, Search, X } from 'lucide-react';
 import { h, SkillBadge } from './ui.js';
 import { matchesSkill, skillCatalog, skillKey } from './skillLinks.js';
+import { trackEvent } from '../services/trackingService.js';
 
 function SkillEntry({ skill, open }) {
   const badge = h(SkillBadge, { skill: skill.name });
@@ -42,7 +43,12 @@ function SkillDialog({ skill, dialog, select }) {
     return h('div', { className: 'skill-uses' },
       h('h4', null, h(Icon, { size: 17, 'aria-hidden': true }), label),
       ...uses.map(use => h('a', {
-        key: use.id, href: '#' + use.id, onClick: () => dialog.current.close()
+        key: use.id, href: '#' + use.id, onClick: () => {
+          dialog.current.close();
+          if (kind === 'proyecto') {
+            trackEvent({ type: 'click', target: 'project-skill', section: 'habilidades', label: 'project:' + use.title });
+          }
+        }
       },
       h('strong', null, use.title, h(ArrowUpRight, { size: 18, 'aria-hidden': true })),
       use.detail && h('small', null, use.detail),
@@ -69,7 +75,7 @@ function SkillDialog({ skill, dialog, select }) {
     related.length > 0 && h('div', { className: 'skill-related' },
       h('h4', null, 'Habilidades relacionadas'),
       h('div', { className: 'tag-list' }, ...related.map(([other]) =>
-        h('button', { key: other.key, type: 'button', onClick: () => select(other.key) },
+        h('button', { key: other.key, type: 'button', onClick: () => select(other.key, 'skill-related') },
           h(SkillBadge, { skill: other.name }))))
     )
   ));
@@ -88,7 +94,7 @@ export function SkillExplorer({ skills, primary = [], projects, experience }) {
     [skills, primary, projects, experience]);
   const [query, setQuery] = React.useState('');
   const [category, setCategory] = React.useState('');
-  const [active, select] = React.useState(null);
+  const [active, setActive] = React.useState(null);
   const dialog = React.useRef(null);
   const search = React.useRef(null);
   const all = [...catalog.values()];
@@ -100,6 +106,13 @@ export function SkillExplorer({ skills, primary = [], projects, experience }) {
     .sort((a, b) => Number(main.has(b.key)) - Number(main.has(a.key)) || b.uses.length - a.uses.length)
     .slice(0, 8);
   const rest = matches.filter(skill => !featured.includes(skill));
+
+  function select(key, target = 'skill-open') {
+    setActive(key);
+    if (key !== null) {
+      trackEvent({ type: 'click', target, section: 'habilidades', label: 'skill:' + catalog.get(key).name });
+    }
+  }
 
   function open(event, skill) {
     if (!dialog.current?.showModal) return;
