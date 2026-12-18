@@ -1,6 +1,6 @@
 # DigitalCV en Vercel con Turso
 
-El proyecto se despliega desde la raíz. Vercel sirve la [aplicación de Vite](https://vercel.com/docs/frameworks/frontend/vite) y envía la API a [una función de Express](../api/handler.mjs). El CV, los borradores, los PDF y las métricas viven en Turso. Un despliegue de código y la publicación del CV desde el panel son operaciones independientes.
+El proyecto se despliega desde la raíz. Vercel sirve los [recursos de Vite](https://vercel.com/docs/frameworks/frontend/vite) y envía la portada y la API a [una función de Express](../api/handler.mjs). El CV, los borradores, los PDF y las métricas viven en Turso. Un despliegue de código y la publicación del CV desde el panel son operaciones independientes.
 
 ## Producción
 
@@ -14,7 +14,7 @@ Se comprobaron [la API](https://martinguillen.vercel.app/api/health), [el acceso
 
 El proyecto `digital-cv-mg` está conectado a [MartinG94/DigitalCV](https://github.com/MartinG94/DigitalCV) mediante la [integración de GitHub de Vercel](https://vercel.com/docs/git/vercel-for-github). La rama de producción es `main`. Cada push a esa rama, incluidos los merges de pull requests, inicia un despliegue. Cuando la compilación termina correctamente, Vercel actualiza el dominio de producción.
 
-1. Ejecutá `npm test` desde la raíz antes de subir el código. El comando de compilación de Vercel es `npm run build`.
+1. Ejecutá `npm test` desde la raíz antes de subir el código. El comando de compilación de Vercel es `npm run build:vercel`.
 2. Subí los commits con `git push origin main` o integrá un pull request en `main`. La configuración y los secretos de producción permanecen en Vercel. No hace falta ejecutar la CLI ni repetir la importación de Turso.
 3. En **Deployments**, comprobá que el despliegue de Production indique el mismo commit que [la rama principal](https://github.com/MartinG94/DigitalCV/commits/main/) y el estado **Ready**. Revisá [la portada](https://martinguillen.vercel.app/) y [la conexión a Turso](https://martinguillen.vercel.app/api/ready).
 
@@ -50,9 +50,10 @@ La [conexión](../server/config/database.js) prepara las tablas si faltan. La co
 
 ## 3. Compilar desde la raíz
 
-Importá el repositorio en Vercel. Dejá como directorio raíz `.`, elegí Vite y [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). [`vercel.json`](../vercel.json) define `npm ci`, `npm run build` y la salida `client/dist`. El proceso de Vercel usa una función de hasta 30 segundos. No requiere `npm start` ni `PORT`.
+Importá el repositorio en Vercel. Dejá como directorio raíz `.`, elegí Vite y [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). [`vercel.json`](../vercel.json) define `npm ci`, `npm run build:vercel` y la salida `client/dist`. El proceso de Vercel usa una función de hasta 30 segundos. No requiere `npm start` ni `PORT`.
 
-- `/` y los recursos estáticos se sirven desde la compilación de Vite. Las rutas de `/admin` se resuelven con `index.html` para admitir recargas directas.
+- `/` usa el módulo de React compilado en `server/dist` para generar el HTML a partir de la publicación vigente. La función incluye también el lector de PDF para generar las vistas previas.
+- El paso final renombra `client/dist/index.html` a `panel.html` para que el archivo estático no sustituya la portada. Las rutas de `/admin` usan ese archivo y envían la cabecera `X-Robots-Tag: noindex, nofollow`.
 - `/api/*` y `/uploads/cv/cv.pdf` comparten la función. La API trabaja bajo el mismo dominio del cliente.
 - Para respetar el [límite predeterminado de 4,5 MB por solicitud](https://vercel.com/docs/functions/limitations), el [panel](../client/src/services/adminService.js) divide los PDF mayores a 2,5 MiB en dos envíos. Se mantiene el máximo de 5 MiB. La primera parte es privada y caduca a los 15 minutos. La referencia del borrador cambia al completar la carga. El servidor envía la descarga en un flujo de datos. Para archivos grandes usá el panel, ya que la ruta antigua `POST /api/admin/settings/cv` recibe un único envío.
 
@@ -61,6 +62,8 @@ Importá el repositorio en Vercel. Dejá como directorio raíz `.`, elegí Vite 
 | Comprobación | Resultado esperado |
 | --- | --- |
 | Abrir `/api/health` y `/api/ready` | Ambas responden `200`. Si solo la primera funciona, revisá los secretos, la URL, los permisos y la conexión a Turso. |
+| Abrir `/` con JavaScript desactivado | Se leen el perfil y las secciones publicadas. El código fuente incluye el título configurado y los [metadatos de la portada](seo.md). |
+| Abrir un logro con diploma | La miniatura carga, se amplía con clic o Enter y se cierra con Escape. El enlace al PDF abre el original. |
 | Recargar `/admin/settings` sin sesión | Aparece el acceso al panel. `/api/admin/draft` responde `401` y `/api/inexistente` devuelve `404` en JSON. |
 | Entrar en `/admin/login` | Se puede abrir el borrador. Si falta inicializarlo, revisá el paso 2. |
 | Guardar cambios de perfil, formación y un PDF de 5 MiB | `/admin/preview` muestra los cambios. Una ventana privada sigue viendo la última publicación o «CV en preparación» si es la primera. |

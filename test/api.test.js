@@ -41,12 +41,17 @@ async function login() {
   return { Authorization: `Bearer ${token}` };
 }
 
-test('la portada y las rutas internas del panel sirven la misma compilación de Vite', async () => {
+test('el panel usa la aplicación de Vite sin indexar y la portada espera la primera publicación', async () => {
   const html = readFileSync(path.join(__dirname, '../client/dist/index.html'), 'utf8');
 
-  for (const route of ['/', '/admin', '/admin/login', '/admin/settings', '/admin/preview']) {
+  const home = await fetch(origin + '/');
+  assert.equal(home.status, 404);
+  assert.match(home.headers.get('x-robots-tag'), /noindex/);
+  assert.match(await home.text(), /CV en preparación/);
+  for (const route of ['/admin', '/admin/login', '/admin/settings', '/admin/preview']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 200, route);
+    assert.match(response.headers.get('x-robots-tag'), /noindex/);
     assert.equal(await response.text(), html, route);
   }
 });

@@ -13,11 +13,11 @@ const initialState = {
   error: null
 };
 
-export function App() {
+export function App({ initialData }) {
   return h(
     Routes,
     null,
-    h(Route, { path: '/', element: h(HomeRoute) }),
+    h(Route, { path: '/', element: h(HomeRoute, { initialData }) }),
     h(Route, { path: '/admin/*', element: h(React.Suspense, {
       fallback: h('main', { className: 'loading-screen' }, h(LoadingState, { title: 'Cargando panel' }))
     }, h(AdminRoutes)) }),
@@ -25,17 +25,21 @@ export function App() {
   );
 }
 
-function HomeRoute() {
-  const [state, setState] = React.useState(initialState);
+function HomeRoute({ initialData }) {
+  const [state, setState] = React.useState(initialData
+    ? { status: 'success', data: initialData, error: null }
+    : initialState);
 
   React.useEffect(() => {
     let isMounted = true;
 
-    getCvData()
+    // Vite en desarrollo y la demo también funcionan sin renderizado del servidor.
+    const dataRequest = initialData ? Promise.resolve(initialData) : getCvData();
+    dataRequest
       .then((data) => {
         if (!isMounted) return;
         trackEvent({ type: 'page_view', section: 'home', label: 'Landing principal' });
-        setState({ status: 'success', data, error: null });
+        if (!initialData) setState({ status: 'success', data, error: null });
       })
       .catch((error) => {
         if (isMounted) setState({ status: 'error', data: null, error });
@@ -44,7 +48,7 @@ function HomeRoute() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   React.useEffect(() => {
     if (state.status !== 'success' || !('IntersectionObserver' in window)) return undefined;

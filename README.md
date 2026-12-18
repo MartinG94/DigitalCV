@@ -160,7 +160,13 @@ npm run build
 npm start
 ```
 
-El build de Vite se genera en `client/dist` y Express lo sirve en producción. Las rutas SPA como `/admin/settings` devuelven `client/dist/index.html`. Las rutas `/api` siguen devolviendo JSON.
+Vite genera los recursos del cliente en `client/dist` y el módulo para renderizar la portada en `server/dist`. Express sirve el HTML de la última publicación en `/`. Las rutas del panel, como `/admin/settings`, cargan el editor sin incluir el CV en el HTML.
+
+### Portada y posicionamiento
+
+La [portada en el servidor](client/src/entry-server.jsx) usa la misma versión pública que `/api/cv`. Al abrir el sitio, React reutiliza esos datos para activar los controles. Con JavaScript deshabilitado, el perfil, los proyectos, los enlaces y los logros siguen disponibles. Para comprobarlo localmente usá `npm run build` y `npm start` con una publicación de prueba. La demo y Vite en desarrollo cargan los datos en el navegador.
+
+En **Configuración**, el título del sitio y el subtítulo de portada alimentan el título y la descripción para buscadores y redes. Revisá también los perfiles de LinkedIn y GitHub incluidos en los datos estructurados. Si cambia el dominio, actualizá la URL canónica en `client/src/entry-server.jsx`, `client/static/robots.txt` y `client/static/sitemap.xml`. Consultá la [guía de seguimiento SEO](docs/seo.md).
 
 Abrir:
 
@@ -241,6 +247,8 @@ En **Proyectos**, cargá la URL de una captura o dos imágenes verticales de una
 En **Formación**, podés enlazar el nombre de cada institución a su sitio oficial. El panel admite enlaces web y rutas como `/previews/app.png`. Para servir capturas desde este proyecto, agregá las imágenes a `client/static/previews/` y desplegá la aplicación antes de publicar las rutas en el panel.
 
 Todo archivo de `client/static/` es público desde el despliegue, incluso antes de publicar el borrador. Usá capturas de demostración y mantené los documentos originales fuera de esa carpeta.
+
+En **Logros**, la primera página de cada diploma se genera como WebP en el servidor. El visor de las capturas permite ampliarla y el enlace al PDF conserva el documento original. Si falla la conversión, el PDF sigue disponible. La ruta `/api/certificates/:id/preview.webp` comprueba la publicación en cada solicitud. La vista previa privada usa la sesión y la revisión del borrador.
 
 ### Estado de las materias y avance por carrera
 

@@ -2,18 +2,20 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build:vercel",
   "outputDirectory": "client/dist",
   "functions": {
     "api/handler.mjs": {
       "maxDuration": 30,
+      "includeFiles": "{server/dist/**,node_modules/@hyzyla/pdfium/dist/pdfium.wasm}",
       "excludeFiles": "{client/**,DigitalCV/**,server/data/**,server/uploads/**,test/**,node_modules/libsql/**,node_modules/@libsql/{linux,darwin,win32}-*/**}"
     }
   },
   "rewrites": [
+    { "source": "/", "destination": "/api/handler" },
     { "source": "/api/:path*", "destination": "/api/handler" },
     { "source": "/uploads/cv/cv.pdf", "destination": "/api/handler" },
-    { "source": "/admin/:path*", "destination": "/index.html" }
+    { "source": "/admin/:path*", "destination": "/panel.html" }
   ],
   "headers": [
     {
@@ -23,6 +25,10 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
+    },
+    {
+      "source": "/panel.html",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
       "source": "/admin/:path*",

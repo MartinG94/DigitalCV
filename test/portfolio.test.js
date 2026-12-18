@@ -51,12 +51,15 @@ test('cada diploma usa su ruta pública o el archivo privado de la vista previa'
   const achievements = [{ title: 'Curso', certificateId }, { title: 'Proyecto' }, { title: 'Otro', certificateId: '../cv' }];
   const render = certificates => renderToStaticMarkup(React.createElement(AchievementsSection, { achievements, certificates }));
   const published = render();
-  assert.equal(published.match(/<a /g).length, 1);
+  assert.equal(published.match(/class="social-link certificate-link"/g).length, 1);
+  assert.equal(published.match(/aria-haspopup="dialog"/g).length, 1);
+  assert.ok(published.includes(`src="/api/certificates/${certificateId}/preview.webp"`));
   assert.ok(published.includes(`href="/api/certificates/${certificateId}"`));
   assert.match(published, /Ver diploma/);
   assert.doesNotMatch(render(new Map()), /<a /);
-  const preview = render(new Map([[certificateId, 'blob:privado']]));
+  const preview = render(new Map([[certificateId, { pdf: 'blob:privado', image: 'blob:imagen' }]]));
   assert.match(preview, /href="blob:privado"/);
+  assert.match(preview, /src="blob:imagen"/);
   assert.doesNotMatch(preview, /\/api\/certificates/);
 });
 

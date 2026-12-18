@@ -3,21 +3,26 @@ import { Maximize2, X } from 'lucide-react';
 import { isMediaUrl } from '../../../shared/media.mjs';
 import { h } from './ui.js';
 
-export function ImagePreview({ title, sources }) {
+export function ImagePreview({ title, sources, diploma = false }) {
   const dialog = React.useRef(null);
   const [active, setActive] = React.useState(null);
   const [failed, setFailed] = React.useState([]);
-  const images = [...new Set(sources)].filter(src => isMediaUrl(src) && !failed.includes(src));
+  const images = [...new Set(sources)].filter(src =>
+    (isMediaUrl(src) || (diploma && typeof src === 'string' && src.startsWith('blob:'))) && !failed.includes(src)
+  );
   if (!images.length) return null;
 
   const pair = images.length > 1;
-  return h('div', { className: pair ? 'work-visual phone-pair' : 'work-visual' },
+  const className = diploma ? 'diploma-visual' : pair ? 'work-visual phone-pair' : 'work-visual';
+  return h('div', { className },
     ...images.map((src, index) => {
       const label = pair ? `${title} · Captura ${index + 1} de ${images.length}` : title;
-      return h('button', {
-        type: 'button', className: 'preview-trigger', key: src,
+      return h('a', {
+        href: src, className: 'preview-trigger', key: src,
         'aria-label': `Ampliar ${label}`, 'aria-haspopup': 'dialog',
-        onClick: () => {
+        onClick: event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !dialog.current?.showModal) return;
+          event.preventDefault();
           setActive({ src, label });
           dialog.current.showModal();
         }

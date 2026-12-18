@@ -66,7 +66,7 @@ export function Home({ data, preview = false, certificates }) {
   };
   const visible = Object.keys(sections).filter(id => sections[id]);
   React.useLayoutEffect(() => {
-    // El contenido llega después del HTML inicial. Recuperar enlaces directos a una sección.
+    // Recuperar el ancla también en la demo y la vista previa, que cargan sus datos después.
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
     return revealContent(main.current);

@@ -17,6 +17,7 @@
     "dev:client": "npm run dev --workspace client",
     "demo": "npm run build && node scripts/previewPortfolio.js",
     "build": "npm run client:build",
+    "build:vercel": "npm run build && node client/prepareVercel.mjs",
     "client:build": "npm run build --workspace client",
     "migrate:json": "node scripts/importJsonToTurso.js",
     "test": "npm run build && node --check scripts/importJsonToTurso.js && node --test test/*.test.js"
@@ -30,13 +31,15 @@
   "author": "Martín Guillén",
   "license": "ISC",
   "dependencies": {
+    "@hyzyla/pdfium": "^3.0.1",
     "@libsql/client": "^0.18.0",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

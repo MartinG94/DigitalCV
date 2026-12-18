@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   root,
   // Solo material público. El directorio histórico public/cv queda fuera del build.
-  publicDir: 'static',
+  publicDir: isSsrBuild ? false : 'static',
   plugins: [react()],
+  ssr: { noExternal: ['react-icons', 'lucide-react'] },
   server: {
     port: 5173,
     proxy: {
@@ -18,7 +19,11 @@ export default defineConfig({
       }
     }
   },
-  build: {
+  build: isSsrBuild ? {
+    outDir: '../server/dist',
+    emptyOutDir: true,
+    rolldownOptions: { output: { entryFileNames: 'portfolio.mjs' } }
+  } : {
     outDir: 'dist',
     emptyOutDir: true,
     rolldownOptions: {
@@ -33,4 +38,4 @@ export default defineConfig({
       }
     }
   }
-});
+}));

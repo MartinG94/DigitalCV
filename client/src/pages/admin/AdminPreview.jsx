@@ -34,9 +34,15 @@ export function AdminPreview() {
       }
       for (const { certificateId } of snapshot.content.achievements || []) {
         if (!isCertificateId(certificateId) || links.has(certificateId)) continue;
-        const file = await getDraftCertificate(certificateId, snapshot.revision);
+        const [file, cover] = await Promise.all([
+          getDraftCertificate(certificateId, snapshot.revision),
+          getDraftCertificate(certificateId, snapshot.revision, true).catch(() => null)
+        ]);
         if (!active) return;
-        links.set(certificateId, URL.createObjectURL(file));
+        links.set(certificateId, {
+          pdf: URL.createObjectURL(file),
+          image: cover && URL.createObjectURL(cover)
+        });
       }
       setCertificates(links);
       setDraft(snapshot);
@@ -45,7 +51,10 @@ export function AdminPreview() {
     return () => {
       active = false;
       if (url) URL.revokeObjectURL(url);
-      for (const link of links.values()) URL.revokeObjectURL(link);
+      for (const { pdf, image } of links.values()) {
+        URL.revokeObjectURL(pdf);
+        if (image) URL.revokeObjectURL(image);
+      }
     };
   }, []);
 

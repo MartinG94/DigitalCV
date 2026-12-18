@@ -96,18 +96,25 @@ export function ProjectCard({ project }) {
 
 export function AchievementCard({ item, certificates, children }) {
   const { certificateId } = item;
-  const href = isCertificateId(certificateId) &&
-    (certificates ? certificates.get(certificateId) : `/api/certificates/${certificateId}`);
+  const path = isCertificateId(certificateId) && `/api/certificates/${certificateId}`;
+  const file = path && (certificates ? certificates.get(certificateId) : {
+    pdf: path, image: `${path}/preview.webp`
+  });
   return h('article', { className: 'milestone' },
     children,
     h('div', null,
       h('h3', null, item.title),
       h('p', { className: 'muted' }, [item.issuer, item.date].filter(Boolean).join(' · ')),
-      item.description && h('p', null, item.description),
-      href && h('a', {
-        className: 'social-link certificate-link', href, target: '_blank', rel: 'noopener noreferrer',
-        'aria-label': `Ver diploma (PDF) de ${item.title} en otra pestaña`
-      }, 'Ver diploma (PDF)', h(ArrowUpRight, { size: 17, 'aria-hidden': true }))
+      file ? h('div', { className: 'diploma-content' },
+        h('div', null,
+          item.description && h('p', null, item.description),
+          h('a', {
+            className: 'social-link certificate-link', href: file.pdf, target: '_blank', rel: 'noopener noreferrer',
+            'aria-label': `Ver diploma (PDF) de ${item.title} en otra pestaña`
+          }, 'Ver diploma (PDF)', h(ArrowUpRight, { size: 17, 'aria-hidden': true }))
+        ),
+        h(ImagePreview, { key: file.image, title: item.title, sources: [file.image], diploma: true })
+      ) : item.description && h('p', null, item.description)
     )
   );
 }

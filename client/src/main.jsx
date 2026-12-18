@@ -1,5 +1,5 @@
 import React from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './styles.css';
 import './portfolio.css';
@@ -8,10 +8,12 @@ import { h } from './components/ui.js';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 
-createRoot(document.getElementById('root')).render(
-  h(
-    React.StrictMode,
-    null,
-    h(BrowserRouter, null, h(ThemeProvider, null, h(AuthProvider, null, h(App))))
-  )
+const root = document.getElementById('root');
+const snapshot = document.getElementById('public-cv');
+const initialData = snapshot ? JSON.parse(snapshot.textContent) : null;
+const app = h(React.StrictMode, null,
+  h(BrowserRouter, null, h(ThemeProvider, null, h(AuthProvider, null, h(App, { initialData }))))
 );
+
+if (initialData) hydrateRoot(root, app);
+else createRoot(root).render(app);

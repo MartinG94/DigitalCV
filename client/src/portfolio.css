@@ -735,7 +735,23 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   padding-right: 10px;
 }
 
-.milestone svg { color: var(--accent); margin-top: 2px; }
+.milestone > svg { color: var(--accent); margin-top: 2px; }
+.milestone > div { flex: 1; min-width: 0; container-type: inline-size; }
+.diploma-content { display: flex; flex-direction: column; gap: 14px; }
+.diploma-visual { width: min(100%, 340px); }
+.portfolio .diploma-visual .preview-trigger {
+  width: 100%;
+  aspect-ratio: 1.414;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 16px #07102a14;
+}
+.diploma-visual .preview-trigger img { height: 100%; max-height: none; }
+.diploma-visual .preview-zoom { bottom: 6px; right: 6px; padding: 6px; border-radius: 6px; }
+@container (min-width: 440px) {
+  .diploma-content { flex-direction: row; gap: 24px; }
+  .diploma-visual { flex: 0 0 45%; }
+}
 .milestone .certificate-link { width: fit-content; padding-block: 8px; color: var(--accent); }
 .milestone .certificate-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 

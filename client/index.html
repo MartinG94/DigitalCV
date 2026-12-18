@@ -1,15 +1,28 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CV interactivo de Martín Guillén, Analista Programador de Sistemas." />
     <meta name="theme-color" content="#090e15" />
-    <meta property="og:title" content="Martín Guillén · Portfolio" />
-    <meta property="og:description" content="Proyectos, experiencia y formación en desarrollo de software y análisis de sistemas." />
-    <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/mg.svg" />
-    <title>Martín Guillén | DigitalCV</title>
+    <title>DigitalCV</title>
+    <script>
+      try {
+        const preference = localStorage.getItem('digitalcv_theme');
+        const dark = preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {}
+    </script>
+    <noscript><style>
+      .portfolio .site-tools .round-link, .portfolio .menu-trigger, .portfolio .stack-dock,
+      .portfolio .stack-figure .layer-key { display: none; }
+      @media (max-width: 1140px) {
+        .portfolio .site-header { position: static; }
+        .portfolio .top-line { flex-wrap: wrap; padding-top: 12px; }
+        .portfolio .site-nav { display: flex; position: static; order: 3; width: 100%; padding: 0; overflow-x: auto; }
+        .portfolio .site-nav a { flex: none; }
+      }
+    </style></noscript>
   </head>
   <body>
     <div id="root"></div>

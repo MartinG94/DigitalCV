@@ -4,32 +4,22 @@ import { h } from '../components/ui.js';
 const storageKey = 'digitalcv_theme';
 const ThemeContext = React.createContext(null);
 
-function getInitialTheme() {
-  try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored) return stored;
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  } catch (_error) {
-    return 'light';
-  }
-}
-
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = React.useState(getInitialTheme);
-
-  React.useEffect(() => {
-    try {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem(storageKey, theme);
-    } catch (error) {
-      console.error('No se pudo aplicar el tema.', error);
-    }
-  }, [theme]);
+  // La primera vista debe coincidir con el HTML. El inicio de index.html ya aplicó los colores.
+  const [theme, setTheme] = React.useState('light');
+  React.useLayoutEffect(() => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  }, []);
 
   const value = React.useMemo(
     () => ({
       theme,
-      toggleTheme: () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+      toggleTheme: () => {
+        const next = theme === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem(storageKey, next); } catch { /* Almacenamiento deshabilitado. */ }
+      }
     }),
     [theme]
   );

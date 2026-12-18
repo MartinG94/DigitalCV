@@ -15,8 +15,11 @@ if (!isProduction) app.use(require('morgan')('dev'));
 app.use(createApi());
 
 if (isProduction && fs.existsSync(path.join(clientDistPath, 'index.html'))) {
+  app.get('/index.html', (_req, res) => res.redirect(308, '/'));
+  app.get('/admin{/*path}', (_req, res) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow').sendFile('index.html', { root: clientDistPath });
+  });
   app.use(express.static(clientDistPath));
-  app.get('/{*splat}', (_req, res) => res.sendFile('index.html', { root: clientDistPath }));
 } else {
   app.get('/', (_req, res) => res.json({
     message: 'Backend DigitalCV activo',

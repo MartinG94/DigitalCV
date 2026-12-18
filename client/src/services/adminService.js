@@ -3,7 +3,7 @@ import { getToken } from './authService.js';
 
 const defaultTimeout = 8000;
 
-async function request(url, { asPdf, timeout = defaultTimeout, ...options } = {}) {
+async function request(url, { asBlob, timeout = defaultTimeout, ...options } = {}) {
   const token = getToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
@@ -33,7 +33,7 @@ async function request(url, { asPdf, timeout = defaultTimeout, ...options } = {}
     clearTimeout(timer);
   }
 
-  if (response.ok && asPdf) return response.blob();
+  if (response.ok && asBlob) return response.blob();
 
   const data = await response.json().catch(() => ({}));
 
@@ -85,11 +85,12 @@ export async function saveDraft(changes, revision, file) {
 }
 
 export function getDraftPdf(revision) {
-  return request(`/api/admin/draft/cv?revision=${revision}`, { asPdf: true, timeout: 30000 });
+  return request(`/api/admin/draft/cv?revision=${revision}`, { asBlob: true, timeout: 30000 });
 }
 
-export function getDraftCertificate(id, revision) {
-  return request(`/api/admin/draft/certificates/${id}?revision=${revision}`, { asPdf: true, timeout: 30000 });
+export function getDraftCertificate(id, revision, preview = false) {
+  const path = `/api/admin/draft/certificates/${id}${preview ? '/preview.webp' : ''}`;
+  return request(`${path}?revision=${revision}`, { asBlob: true, timeout: 30000 });
 }
 
 export function publishDraft(revision) {

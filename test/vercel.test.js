@@ -69,6 +69,12 @@ test('la función de Vercel protege las credenciales y comparte el cliente entre
   assert.equal((await post('/api/admin/publish', { revision }, headers)).status, 200);
   const cv = await get('/api/cv');
   assert.deepEqual(await cv.json(), content);
+  const landing = await get('/');
+  assert.equal(landing.status, 200);
+  assert.match(landing.headers.get('content-type'), /text\/html/);
+  const html = await landing.text();
+  assert.ok(html.includes('id="public-cv"') && html.includes(content.profile.name));
+  assert.ok(!html.includes(token) && !html.includes(password));
   assert.equal((await post('/api/interaction', { type: 'click', target: 'github' })).status, 201);
   const stats = await get('/api/admin/metrics/summary', { headers });
   assert.equal((await stats.json()).githubClicks, 1);

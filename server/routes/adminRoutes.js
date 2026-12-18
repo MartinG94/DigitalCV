@@ -3,6 +3,7 @@ const path = require('node:path');
 const multer = require('multer');
 const { requireAuth, signAdminToken } = require('../middleware/authMiddleware');
 const { sendPdf } = require('../utils/sendPdf');
+const { certificatePreview } = require('../services/certificatePreview');
 const {
   resources, stageDraftPdf, readDraft, saveDraft, publishDraft, readPdf, stageDraftCertificate, readCertificate
 } = require('../services/contentRepository');
@@ -102,6 +103,11 @@ router.post('/draft/certificates', requireAuth, uploadCertificate, async (req, r
 router.get('/draft/certificates/:id', requireAuth, async (req, res) => {
   const file = await readCertificate(req.params.id, Number(req.query.revision));
   await sendPdf(res, file, 'certificado.pdf', { inline: true });
+});
+
+router.get('/draft/certificates/:id/preview.webp', requireAuth, async (req, res) => {
+  const image = await certificatePreview(req.params.id, Number(req.query.revision));
+  res.type('image/webp').send(image);
 });
 
 router.post('/publish', requireAuth, async (req, res) => {
