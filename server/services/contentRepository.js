@@ -10,6 +10,7 @@ const resources = {
   education: 'education.json',
   skills: 'skills.json',
   projects: 'projects.json',
+  experiments: 'experiments.json',
   achievements: 'achievements.json',
   settings: 'settings.json'
 };
@@ -45,6 +46,9 @@ function describe(row) {
   if (!row) throw contentError(404, 'Falta inicializar el contenido. Ejecutá npm run migrate:json.');
   const content = JSON.parse(row.draft);
   const published = JSON.parse(row.published);
+  // Las publicaciones anteriores al laboratorio no tienen este recurso.
+  content.experiments ??= [];
+  if (published) published.experiments ??= [];
   return {
     content, revision: row.revision, savedAt: row.saved_at, publishedAt: row.published_at,
     hasPublished: Boolean(published),
@@ -67,7 +71,9 @@ async function readPublished() {
   const { rows } = await db.execute('SELECT published FROM cv_publications WHERE id = 1');
   if (!rows[0]?.published) throw contentError(404, 'El CV todavía no está publicado.');
   const { publicEducation } = await import('../../shared/publicEducation.mjs');
+  const { visibleExperiments } = await import('../../shared/experiments.mjs');
   const content = JSON.parse(rows[0].published);
+  content.experiments = visibleExperiments(content.experiments);
   if (Array.isArray(content.education)) content.education = content.education.map(publicEducation);
   if (content.settings) delete content.settings.cvExport;
   return content;
@@ -213,7 +219,7 @@ async function importDraft(seed, overwrite) {
   const db = await database();
   const existing = await readState();
   if (!existing) {
-    const draft = await validateChanges(seed, names);
+    const draft = await validateChanges({ experiments: [], ...seed }, names);
     await checkCertificates(draft.achievements);
     const savedAt = new Date().toISOString();
     const file = await preparePdf(draft, null, savedAt);

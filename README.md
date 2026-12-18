@@ -77,7 +77,7 @@ La aplicación histórica `DigitalCV/` se instala por separado con `npm ci --pre
 
 ### Probar el diseño con ejemplos
 
-Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los siete JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
+Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los ocho JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
 
 La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). Cada proyecto puede ocupar una o dos columnas. Los títulos y las fichas se animan cada vez que vuelven a entrar en pantalla, tanto al bajar como al subir. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
 
@@ -87,7 +87,7 @@ La [escena de Three.js](client/src/scene/stackScene.js) flota y sigue el mouse e
 
 Elegí **DigitalCV**, **Salud** o **Android** con un clic, un toque o las flechas del teclado. Podés explorar las placas y sus etiquetas o avanzar paso a paso con **Ver recorrido**. Los ejemplos ilustran cómo se guarda un borrador, cómo se reservaría un turno y cómo se registra una toma sin conexión. Son explicaciones locales y no generan operaciones reales.
 
-Al pasar el mouse se ilumina la placa. Solo se eleva al seleccionarla o avanzar en el recorrido. El cambio de tema se expande en círculo desde el botón y mantiene la escena en movimiento. Con movimiento reducido o sin soporte para View Transitions, el tema se aplica directamente.
+Al pasar el mouse se ilumina la placa. Solo se eleva al seleccionarla o avanzar en el recorrido. El cambio de tema se expande en círculo desde el botón y conserva el último fotograma de Three.js durante el barrido. Después, la escena se reanuda desde la misma posición, salvo que la hayas pausado. Con movimiento reducido o sin soporte para View Transitions, el tema se aplica directamente.
 
 Los textos, los colores y los símbolos se definen en [architectures.js](client/src/scene/architectures.js). Cada opción usa tres capas. Cambiar de arquitectura conserva el lienzo, la pausa y el seguimiento del puntero.
 
@@ -95,7 +95,7 @@ La escena arranca automáticamente al entrar en pantalla. Si el sistema pide mov
 
 ### Pruebas y alertas de dependencias
 
-`npm test` compila el cliente y usa bases libSQL aisladas, con puertos y credenciales de prueba. Cubre la [API](test/api.test.js), el [ciclo editorial](test/publication.test.js), las [materias y su progreso](test/studyPlan.test.js) y la [escena de la portada](test/portfolio.test.js). La [prueba de la función de Vercel](test/vercel.test.js) sustituye la conexión remota por libSQL en memoria y verifica la configuración, el acceso privado, las métricas y un PDF de 5 MiB.
+`npm test` compila el cliente y usa bases libSQL aisladas, con puertos y credenciales de prueba. Cubre la [API](test/api.test.js), el [ciclo editorial](test/publication.test.js), el [laboratorio](test/laboratory.test.js), las [materias y su progreso](test/studyPlan.test.js) y la [escena de la portada](test/portfolio.test.js). La [prueba de la función de Vercel](test/vercel.test.js) sustituye la conexión remota por libSQL en memoria y verifica la configuración, el acceso privado, las métricas y un PDF de 5 MiB.
 
 Para revisar dependencias, ejecutar los siguientes comandos desde la raíz.
 
@@ -125,7 +125,7 @@ Antes de iniciar el panel por primera vez, ejecutá desde la raíz el [importado
 npm run migrate:json
 ```
 
-El comando inicializa las tablas y carga los siete JSON de `server/data` como borrador privado. Los eventos locales de `server/data/analytics/events.json` también se importan si existen. Hasta la primera publicación, el visitante ve «CV en preparación». El importador solo lee estos archivos. Si tenés datos en una base anterior, respaldalos y exportalos antes de cambiar de servicio. Los PDF se adjuntan desde el panel.
+El comando inicializa las tablas y carga los ocho JSON de `server/data` como borrador privado. Los eventos locales de `server/data/analytics/events.json` también se importan si existen. Hasta la primera publicación, el visitante ve «CV en preparación». El importador solo lee estos archivos. Si tenés datos en una base anterior, respaldalos y exportalos antes de cambiar de servicio. Los PDF se adjuntan desde el panel.
 
 Repetir la importación respeta las ediciones y agrega recursos y eventos faltantes. `npm run migrate:json -- --force` reemplaza el contenido del borrador con los JSON y actualiza los eventos coincidentes. Conserva el PDF administrado y la publicación vigente.
 
@@ -155,6 +155,7 @@ http://localhost:5173/admin
 http://localhost:5173/admin/content
 http://localhost:5173/admin/preview
 http://localhost:5173/admin/projects
+http://localhost:5173/admin/lab
 http://localhost:5173/admin/stats
 http://localhost:5173/admin/settings
 ```
@@ -172,7 +173,7 @@ Vite genera los recursos del cliente en `client/dist` y el módulo para renderiz
 
 La [portada en el servidor](client/src/entry-server.jsx) usa la misma versión pública que `/api/cv`. Al abrir el sitio, React reutiliza esos datos para activar los controles. Con JavaScript deshabilitado, el perfil, los proyectos, los enlaces y los logros siguen disponibles. Para comprobarlo localmente usá `npm run build` y `npm start` con una publicación de prueba. La demo y Vite en desarrollo cargan los datos en el navegador.
 
-En **Configuración**, el título del sitio y el subtítulo de portada alimentan el título y la descripción para buscadores y redes. Revisá también los perfiles de LinkedIn y GitHub incluidos en los datos estructurados. Si cambia el dominio, actualizá la URL canónica en `client/src/entry-server.jsx`, `client/static/robots.txt` y `client/static/sitemap.xml`. Consultá la [guía de seguimiento SEO](docs/seo.md).
+En **Configuración**, el título del sitio y el subtítulo de portada alimentan el título y la descripción para buscadores y redes. Revisá también los perfiles de LinkedIn y GitHub incluidos en los datos estructurados. Si cambia el dominio, actualizá la URL canónica en `shared/experiments.mjs` y el enlace del sitemap en `client/static/robots.txt`. Consultá la [guía de seguimiento SEO](docs/seo.md).
 
 Abrir:
 
@@ -180,6 +181,16 @@ Abrir:
 http://localhost:3000
 http://localhost:3000/admin/login
 ```
+
+## Laboratorio tecnológico
+
+En [Laboratorio](https://martinguillen.vercel.app/admin/lab) podés agregar, editar, reordenar y quitar experimentos. Completá el título, la dirección, el resumen y la explicación. Se sugiere una dirección al salir del título. Conservá esa dirección si ya compartiste el enlace, porque una modificación deja sin efecto la URL anterior.
+
+Elegí una demo integrada de arquitecturas 3D o transición de tema, o enlazá una demo externa. El fragmento de código se muestra como texto y se puede copiar. Para incorporar otra demo integrada hay que registrarla en [experiments.mjs](shared/experiments.mjs) e implementar su componente en [LabPage](client/src/pages/LabPage.jsx).
+
+Guardá el borrador y usá **Ver borrador** para revisar cada página en privado. Si desmarcás **Mostrar este experimento al publicar**, seguirá disponible en el editor. **Publicar cambios** aplica todas las secciones pendientes del portfolio.
+
+La portada muestra las dos primeras fichas visibles. [El índice](https://martinguillen.vercel.app/lab) enlaza todas las visibles en orden. Cada ruta `/lab/:slug` devuelve HTML con metadatos propios y se agrega al sitemap al publicar. Las fichas ocultas, eliminadas o inexistentes responden con 404.
 
 ## Endpoints públicos
 
@@ -191,6 +202,7 @@ La portada pide una única versión. Las rutas por sección siguen disponibles y
 - `GET /api/education`
 - `GET /api/skills`
 - `GET /api/projects`
+- `GET /api/experiments` devuelve los experimentos publicados y visibles en el orden del panel.
 - `GET /api/achievements`
 - `GET /api/settings`
 - `GET /api/cv/download` (devuelve 404 si falta el PDF)

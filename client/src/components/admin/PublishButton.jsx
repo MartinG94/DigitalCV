@@ -8,6 +8,7 @@ export const resourceLabels = {
   education: 'Formación',
   skills: 'Habilidades',
   projects: 'Proyectos',
+  experiments: 'Laboratorio',
   achievements: 'Logros',
   settings: 'Configuración'
 };
@@ -49,7 +50,7 @@ export function PublishButton({ draft, disabled, onPublished }) {
       <dialog ref={dialog} className="publish-dialog" aria-labelledby="confirm-publication"
         onCancel={event => { if (publishing) event.preventDefault(); }}>
         <span className="eyebrow">Portada pública</span>
-        <h2 id="confirm-publication">¿Publicar el CV completo?</h2>
+        <h2 id="confirm-publication">¿Publicar el portfolio completo?</h2>
         <p>Quienes visiten el sitio verán la versión guardada el {formatDate(draft.savedAt)}.</p>
         <div className="publish-summary">
           <strong>{draft.hasPublished ? 'Secciones con cambios' : 'Primera publicación'}</strong>

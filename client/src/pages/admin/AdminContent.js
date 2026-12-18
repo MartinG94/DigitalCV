@@ -5,6 +5,8 @@ import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { getDraft, saveDraft } from '../../services/adminService.js';
 import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
 import { CvExportEditor } from '../../components/admin/CvExportEditor.jsx';
+import { LabEditor } from '../../components/admin/LabEditor.jsx';
+import { experimentErrors, labPath } from '../../../../shared/experiments.mjs';
 import { exportError, exportOptions } from '../../../../shared/cvExport.mjs';
 import { ProjectLayoutEditor } from '../../components/admin/ProjectLayoutEditor.jsx';
 import { editableProjects } from '../../../../shared/projectLayout.mjs';
@@ -20,6 +22,7 @@ const resourceHelp = {
   education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
   skills: 'Agrupá las habilidades por categoría. Para vincular una habilidad, agregala en Tecnologías de cada proyecto o experiencia donde la usaste.',
   projects: 'Ordená las tarjetas, elegí el ancho en escritorio y agregá un caso de estudio a cada proyecto. En celulares se conserva el orden.',
+  experiments: 'Los dos primeros experimentos visibles aparecen en la portada. Guardá el borrador para probar cada página. Cambiar una dirección deja sin efecto el enlace anterior.',
   achievements: 'Certificaciones, logros e hitos verificables.',
   settings: 'Descarga del CV, presentación, contacto y disponibilidad del sitio.'
 };
@@ -179,6 +182,7 @@ function isEmptyObject(value) {
 }
 
 function validateResource(resource, payload) {
+  if (resource === 'experiments') return experimentErrors(payload);
   const errors = {};
   const required = requiredFields[resource] || [];
 
@@ -567,7 +571,7 @@ export function AdminContent({ initialResource = 'profile' }) {
     setSaving(true);
     setMessage(null);
     try {
-      applyDraft(await saveDraft(changes, draft.revision, file), 'Borrador guardado. La portada sigue igual.');
+      applyDraft(await saveDraft(changes, draft.revision, file), 'Borrador guardado. El sitio público sigue igual.');
       window.scrollTo(0, 0);
     } catch (error) {
       saveError(error.message);
@@ -578,6 +582,11 @@ export function AdminContent({ initialResource = 'profile' }) {
 
   function confirmDiscard() {
     return !hasChanges || window.confirm('¿Descartar los cambios sin guardar de todas las secciones?');
+  }
+
+  function preview(slug) {
+    const route = active === 'experiments' ? labPath(slug, true) : '/admin/preview';
+    navigate(route, { state: { from: location.pathname, section: active } });
   }
 
   if (loading) return h(LoadingState, { title: 'Cargando borrador' });
@@ -592,8 +601,8 @@ export function AdminContent({ initialResource = 'profile' }) {
     h(DraftToolbar, {
       draft, unsaved, saving,
       onSave: save,
-      onPreview: () => navigate('/admin/preview', { state: { from: location.pathname, section: active } }),
-      onPublished: result => applyDraft(result, 'CV publicado. Los cambios ya están visibles en la portada.')
+      onPreview: () => preview(),
+      onPublished: result => applyDraft(result, 'Portfolio publicado. Los cambios ya están disponibles en el sitio.')
     }),
     message && h(StatusMessage, { tone: message.tone }, message.text),
     h(
@@ -630,7 +639,14 @@ export function AdminContent({ initialResource = 'profile' }) {
         file,
         onChange: selected => { setFile(selected); setErrors({}); setMessage(null); }
       })),
-      h(ResourceEditor, {
+      active === 'experiments' ? h(LabEditor, {
+        items: data.experiments, errors, dirty: hasChanges, onPreview: preview,
+        onChange: experiments => {
+          setData(current => ({ ...current, experiments }));
+          if (Object.keys(errors).length) setErrors(experimentErrors(experiments));
+          setMessage(null);
+        }
+      }) : h(ResourceEditor, {
         key: active, resource: active, data, errors,
         onChange: value => {
           setData(current => ({ ...current, [active]: value }));

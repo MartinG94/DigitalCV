@@ -1,7 +1,7 @@
 import React from 'react';
 
 const names = {
-  home: 'Portada', inicio: 'Inicio', experiencia: 'Experiencia', 'sobre-mi': 'Sobre mí', proyectos: 'Proyectos',
+  home: 'Portada', inicio: 'Inicio', lab: 'Laboratorio', experiencia: 'Experiencia', 'sobre-mi': 'Sobre mí', proyectos: 'Proyectos',
   habilidades: 'Habilidades', formacion: 'Formación', logros: 'Logros', contacto: 'Contacto',
   'project-case': 'Caso de estudio', 'project-demo': 'Demo', 'project-image': 'Captura',
   'project-skill': 'Enlace a proyecto', 'skill-related': 'Habilidad relacionada', 'skill-open': 'Habilidad',
@@ -14,6 +14,7 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', {
 });
 
 function eventText(event) {
+  if (event.section === 'lab' && event.type === 'page_view' && event.path?.startsWith('/lab')) return ['Laboratorio', event.label];
   if (event.type === 'video_play') return ['Video', event.label.slice(8) + ' · ' + event.progress + ' % visto'];
   if (event.type === 'project_view') return ['Vista de ficha', event.label.slice(8)];
   if (event.type === 'page_view') return [event.section && event.section !== 'home' ? 'Sección' : 'Visita', display(event.section) || 'Portada'];

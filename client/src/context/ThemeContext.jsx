@@ -16,13 +16,13 @@ export function ThemeProvider({ children }) {
   const value = React.useMemo(
     () => ({
       theme,
-      toggleTheme: event => revealTheme(event.currentTarget, () => {
+      toggleTheme: (event, origin) => revealTheme(event.currentTarget, () => {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
         // Capturar el ícono y el resto del tema en el mismo fotograma.
         flushSync(() => setTheme(next));
         try { localStorage.setItem(storageKey, next); } catch { /* Almacenamiento deshabilitado. */ }
-      })
+      }, origin)
     }),
     [theme]
   );

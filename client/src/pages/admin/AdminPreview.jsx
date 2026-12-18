@@ -1,12 +1,14 @@
 import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Home } from '../Home.jsx';
+import { LabPage } from '../LabPage.jsx';
 import { LoadingState, StatusMessage } from '../../components/ui.js';
 import { PublishButton, formatDate } from '../../components/admin/PublishButton.jsx';
 import { getDraft, getDraftPdf, getDraftCertificate } from '../../services/adminService.js';
 import { isCertificateId } from '../../../../shared/pdf.mjs';
 
-export function AdminPreview() {
+export function AdminPreview({ lab = false }) {
+  const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   // Los enlaces internos de la portada cambian el hash y pueden perder el estado de navegación.
@@ -25,6 +27,10 @@ export function AdminPreview() {
     async function load() {
       const snapshot = await getDraft();
       if (!active) return;
+      if (lab) {
+        setDraft(snapshot);
+        return;
+      }
       if (snapshot.content.settings?.cvUrl === '/api/cv/download') {
         // Los enlaces de descarga no pueden enviar el token del panel.
         const file = await getDraftPdf(snapshot.revision);
@@ -56,12 +62,12 @@ export function AdminPreview() {
         if (image) URL.revokeObjectURL(image);
       }
     };
-  }, []);
+  }, [lab]);
 
   const back = () => {
     const state = origin.current;
-    const route = ['/admin', '/admin/content', '/admin/settings', '/admin/projects'].includes(state?.from)
-      ? state.from : '/admin/content';
+    const route = ['/admin', '/admin/content', '/admin/settings', '/admin/projects', '/admin/lab'].includes(state?.from)
+      ? state.from : lab ? '/admin/lab' : '/admin/content';
     navigate(route, { replace: true, state: { section: state?.section } });
   };
 
@@ -91,7 +97,7 @@ export function AdminPreview() {
         </div>
         <PublishButton draft={draft} onPublished={result => { setDraft(result); setPublished(true); }} />
       </div>
-      <Home data={data} preview certificates={certificates} />
+      {lab ? <LabPage data={data} preview slug={slug} /> : <Home data={data} preview certificates={certificates} />}
     </div>
   );
 }

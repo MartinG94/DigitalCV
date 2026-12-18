@@ -72,7 +72,8 @@ function interest(events) {
 }
 
 function isVisit(event) {
-  return event.type === 'page_view' && (!event.section || event.section === 'home');
+  return event.type === 'page_view' && (!event.section || event.section === 'home' ||
+    (event.section === 'lab' && /^\/lab(?:\/|$)/.test(event.path)));
 }
 
 function buildSummary(events, days = 0, now = Date.now(), recent = 10) {

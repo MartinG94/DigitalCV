@@ -117,7 +117,7 @@ export function StackIllustration() {
         </div>
         <div className="stack-surface" aria-hidden="true" data-hit={hovered >= 0}
           onPointerMove={previewLayer} onPointerLeave={clearHover} onClick={event => choose(pick(event))} />
-        <div className="stack-controls" data-theme-overlay="">
+        <div className="stack-controls">
           {layers.map(({ label, tech, detail, light, ink }, i) => (
             <button type="button" key={i} className={`layer-key layer-${i}`}
               style={{ '--neon': light, '--day': ink }}

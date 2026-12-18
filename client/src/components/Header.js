@@ -7,7 +7,7 @@ import { trackEvent } from '../services/trackingService.js';
 
 const labels = {
   inicio: 'Inicio', experiencia: 'Experiencia', proyectos: 'Proyectos', 'sobre-mi': 'Sobre mí',
-  formacion: 'Formación', habilidades: 'Habilidades', logros: 'Logros', contacto: 'Contacto'
+  formacion: 'Formación', habilidades: 'Habilidades', logros: 'Logros', lab: 'Lab', contacto: 'Contacto'
 };
 
 export function Header({ profile, preview, sections }) {

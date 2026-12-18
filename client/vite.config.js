@@ -19,6 +19,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   server: {
     port: 5173,
     proxy: {
+      '/sitemap.xml': 'http://localhost:3000',
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true

@@ -1,0 +1,34 @@
+[
+  {
+    "title": "Arquitecturas en 3D",
+    "slug": "arquitecturas-threejs",
+    "summary": "Seguí una operación desde la interfaz hasta los datos. Compará cómo se guarda un borrador en DigitalCV, se reserva un turno o se registra una toma en Android.",
+    "technologies": [
+      "Three.js",
+      "React",
+      "JavaScript"
+    ],
+    "demo": "architecture",
+    "body": "Quería mostrar qué hace cada capa de una aplicación cuando alguien realiza una tarea concreta. Para probarlo, elegí una arquitectura y pulsá «Ver recorrido». Con «Siguiente» podés seguir la operación paso a paso. También podés seleccionar cualquier capa para inspeccionarla.\n\nEn DigitalCV, React reúne los cambios del editor. Express comprueba el contenido y la revisión recibida. Turso guarda el borrador sin modificar la versión pública. El ejemplo de salud ilustra una reserva de turno con datos ficticios. En Android, el registro puede guardarse en el dispositivo.\n\nSeparé los datos de cada arquitectura de la escena de Three.js. Las etiquetas, las texturas y la ilustración de respaldo comparten la misma descripción de las capas. Así, al cambiar de ejemplo se actualizan juntas. Si el navegador no puede dibujar la escena 3D, la ilustración conserva el recorrido.",
+    "code": "const [design, setDesign] = React.useState(architectures[0]);\nconst [selected, setSelected] = React.useState(-1);\n\n// La escena y las etiquetas usan las mismas capas.\nconst { layers } = design;\nReact.useEffect(() => {\n  scene.current?.changeArchitecture(design);\n}, [design]);",
+    "repoUrl": "https://github.com/MartinG94/DigitalCV/blob/main/client/src/components/StackIllustration.jsx",
+    "demoUrl": "",
+    "visible": true
+  },
+  {
+    "title": "Transición circular de tema",
+    "slug": "transicion-de-tema",
+    "summary": "Cambiá entre modo claro y oscuro desde distintos puntos de la pantalla y observá cómo el círculo llega siempre a la esquina más lejana.",
+    "technologies": [
+      "JavaScript",
+      "CSS",
+      "React"
+    ],
+    "demo": "theme",
+    "body": "En el portfolio, el cambio de tema empieza en el botón que lo activa. Para probar qué pasa cuando cambia el origen, hacé clic cerca del centro del recuadro y después en uno de sus extremos. Si usás el teclado, la transición comienza en el centro del botón.\n\nEl radio necesario depende de la posición del clic y del tamaño de la ventana. Primero calculo la mayor distancia horizontal y la mayor distancia vertical hasta los bordes. Con Math.hypot obtengo la diagonal hasta la esquina más alejada.\n\nLa API View Transitions captura el estado anterior y el nuevo. Una máscara circular revela el tema elegido y React actualiza el ícono. Durante el barrido, Three.js conserva el último fotograma. Así el navegador puede dedicar los recursos gráficos al círculo y después retomar la escena desde la misma posición.\n\nSi el navegador no admite esta API o tenés activada la preferencia de reducir el movimiento, los colores cambian de inmediato.",
+    "code": "const radius = Math.hypot(\n  Math.max(x, window.innerWidth - x),\n  Math.max(y, window.innerHeight - y)\n);\n\nroot.style.setProperty('--theme-radius', Math.ceil(radius) + 'px');",
+    "repoUrl": "https://github.com/MartinG94/DigitalCV/blob/main/client/src/context/revealTheme.js",
+    "demoUrl": "",
+    "visible": true
+  }
+]

@@ -29,11 +29,13 @@ function ProtectedRoute({ children }) {
 export default function AdminRoutes() {
   return h(Routes, null,
     h(Route, { path: 'preview', element: h(ProtectedRoute, null, h(AdminPreview)) }),
+    h(Route, { path: 'preview/lab/:slug?', element: h(ProtectedRoute, null, h(AdminPreview, { lab: true })) }),
     h(Route, { path: 'login', element: h(AdminLogin) }),
     h(Route, { path: '/', element: h(ProtectedRoute, null, h(AdminLayout)) },
       h(Route, { index: true, element: h(AdminDashboard) }),
       h(Route, { path: 'content', element: h(AdminContent) }),
       h(Route, { path: 'projects', element: h(AdminProjects) }),
+      h(Route, { path: 'lab', element: h(AdminContent, { key: 'lab', initialResource: 'experiments' }) }),
       h(Route, { path: 'stats', element: h(AdminStats) }),
       h(Route, { path: 'settings', element: h(AdminSettings) })
     ),

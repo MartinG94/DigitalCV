@@ -4,6 +4,8 @@ import { h } from '../components/ui.js';
 import { StackIllustration } from '../components/StackIllustration.jsx';
 import { Header } from '../components/Header.js';
 import { Footer } from '../components/Footer.js';
+import { LabSection } from '../components/LabSection.jsx';
+import { visibleExperiments } from '../../../shared/experiments.mjs';
 import { revealContent } from '../sections/revealContent.js';
 import {
   HeroSection,
@@ -41,6 +43,7 @@ export function Home({ data, preview = false, certificates }) {
   const currentJob = experience.find(item => /\b(actualidad|presente|hoy|present)\s*$/i.test(item.period));
   const education = ensureArray(data?.education);
   const achievements = ensureArray(data?.achievements);
+  const experiments = visibleExperiments(data?.experiments);
   const skills = ensureArray(data?.skills);
   const interactive = settings.interactiveSkills === true;
   const contact = publicProfile.contact;
@@ -54,6 +57,7 @@ export function Home({ data, preview = false, certificates }) {
       (interactive && [...experience, ...projects].some(item => item.technologies?.length))) &&
       h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies), projects, experience, interactive }),
     logros: achievements.length > 0 && h(AchievementsSection, { achievements, certificates }),
+    lab: experiments.length > 0 && h(LabSection, { experiments, preview }),
     contacto: [contact.email, contact.github, contact.linkedin, contact.cvPdf].some(Boolean) &&
       h(ContactSection, { profile: publicProfile })
   };

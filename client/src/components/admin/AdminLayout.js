@@ -9,6 +9,7 @@ const items = [
   ['Resumen', '/admin'],
   ['Contenido', '/admin/content'],
   ['Proyectos', '/admin/projects'],
+  ['Laboratorio', '/admin/lab'],
   ['Estadísticas', '/admin/stats'],
   ['Configuración', '/admin/settings']
 ];

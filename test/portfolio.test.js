@@ -415,7 +415,6 @@ test('el cambio de tema alcanza la esquina más alejada y resiste dos cambios se
   const vars = new Map();
   const style = { setProperty: (key, value) => vars.set(key, value), removeProperty: key => vars.delete(key) };
   const root = document.documentElement = { style, dataset: {} };
-  document.querySelector = () => ({ getBoundingClientRect: () => ({ left: 700, top: 180 }) });
   const update = t.mock.fn();
   const pending = [];
   document.startViewTransition = callback => {
@@ -427,9 +426,11 @@ test('el cambio de tema alcanza la esquina más alejada y resiste dos cambios se
   revealTheme(button, update);
   assert.equal(vars.get('--theme-x'), '1200px');
   assert.equal(vars.get('--theme-y'), '40px');
-  assert.equal(vars.get('--overlay-origin'), '500px -140px');
   assert.equal(vars.get('--theme-radius'), Math.ceil(Math.hypot(1200, 860)) + 'px');
-  revealTheme(button, update);
+  revealTheme(button, update, { x: 0, y: 311 });
+  assert.equal(vars.get('--theme-x'), '0px');
+  assert.equal(vars.get('--theme-y'), '311px');
+  assert.equal(vars.get('--theme-radius'), Math.ceil(Math.hypot(1440, 589)) + 'px');
   pending[0]();
   await nextTurn();
   assert.ok('themeSwitch' in root.dataset);
@@ -445,6 +446,48 @@ test('el cambio de tema alcanza la esquina más alejada y resiste dos cambios se
   revealTheme(button, update);
   assert.equal(update.mock.callCount(), 4);
   assert.equal(pending.length, 2);
+});
+
+test('la escena conserva la pose durante el barrido, incluso con cambios rápidos y pausa manual', async t => {
+  const { stack, tick, intersect, renderer, frames, statuses } = browser(t);
+  const button = { getBoundingClientRect: () => ({ left: 10, top: 10, width: 32, height: 32 }) };
+  document.documentElement = { dataset: {}, style: { setProperty() {}, removeProperty() {} } };
+  const pending = [];
+  document.startViewTransition = callback => {
+    const deferred = Promise.withResolvers();
+    pending.push(deferred);
+    callback();
+    return { ready: Promise.resolve(), finished: deferred.promise };
+  };
+  intersect(true);
+  await nextTurn();
+  tick(0);
+  tick(32);
+  const pose = renderer.render.mock.calls.at(-1).arguments[0];
+  const before = pose.time;
+  revealTheme(button, () => {});
+  revealTheme(button, () => {});
+  pending[0].resolve();
+  await nextTurn();
+  intersect(true);
+  assert.equal(frames.size, 0);
+  pending[1].resolve();
+  await nextTurn();
+  tick(830);
+  assert.equal(pose.time, before);
+  tick(850);
+  assert.ok(pose.time > before);
+  assert.deepEqual(statuses, ['playing']);
+
+  stack.pause(true);
+  revealTheme(button, () => {});
+  pending[2].reject(new Error('Captura interrumpida'));
+  await nextTurn();
+  assert.equal(frames.size, 0);
+  assert.equal(statuses.at(-1), 'paused');
+  stack.pause(false);
+  tick(1400);
+  stack.dispose();
 });
 
 test('la selección anterior a la carga se conserva y las capas responden incluso en pausa', async t => {

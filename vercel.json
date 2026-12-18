@@ -13,6 +13,8 @@
   },
   "rewrites": [
     { "source": "/", "destination": "/api/handler" },
+    { "source": "/lab/:path*", "destination": "/api/handler" },
+    { "source": "/sitemap.xml", "destination": "/api/handler" },
     { "source": "/api/:path*", "destination": "/api/handler" },
     { "source": "/uploads/cv/cv.pdf", "destination": "/api/handler" },
     { "source": "/admin/:path*", "destination": "/panel.html" }

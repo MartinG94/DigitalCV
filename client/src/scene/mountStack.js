@@ -1,4 +1,5 @@
 import { architectures } from './architectures.js';
+import { themeTransitionActive, themeTransitionEvent } from '../context/revealTheme.js';
 
 const loadScene = () => import('./stackScene.js');
 
@@ -111,7 +112,9 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
 
   function sync() {
     if (signal.aborted) return;
-    if (!visible || !inPage || document.hidden || (paused && !dirty)) {
+    // El barrido usa el último fotograma en ambas capturas. No cambiar la
+    // pausa del usuario ni acumular tiempo de animación durante el cambio.
+    if (!visible || !inPage || document.hidden || themeTransitionActive() || (paused && !dirty)) {
       stop();
       return;
     }
@@ -181,6 +184,7 @@ export function mountStack(figure, canvas, onStatus, load = loadScene) {
   resize.observe(figure);
   resize.observe(dock);
   document.addEventListener('visibilitychange', sync, options);
+  document.addEventListener(themeTransitionEvent, sync, options);
   window.addEventListener('pagehide', () => { inPage = false; stop(); }, options);
   window.addEventListener('pageshow', () => { inPage = true; place(); sync(); }, options);
   window.addEventListener('scroll', place, options);

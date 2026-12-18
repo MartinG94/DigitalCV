@@ -1,7 +1,8 @@
 import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { h, LoadingState } from './components/ui.js';
 import { Home } from './pages/Home.jsx';
+import { LabPage } from './pages/LabPage.jsx';
 import { getCvData } from './services/api.js';
 import { observePortfolio } from './services/interestTracking.js';
 
@@ -18,6 +19,7 @@ export function App({ initialData }) {
     Routes,
     null,
     h(Route, { path: '/', element: h(HomeRoute, { initialData }) }),
+    h(Route, { path: '/lab/:slug?', element: h(HomeRoute, { initialData, lab: true }) }),
     h(Route, { path: '/admin/*', element: h(React.Suspense, {
       fallback: h('main', { className: 'loading-screen' }, h(LoadingState, { title: 'Cargando panel' }))
     }, h(AdminRoutes)) }),
@@ -25,7 +27,8 @@ export function App({ initialData }) {
   );
 }
 
-function HomeRoute({ initialData }) {
+function HomeRoute({ initialData, lab }) {
+  const { slug } = useParams();
   const [state, setState] = React.useState(initialData
     ? { status: 'success', data: initialData, error: null }
     : initialState);
@@ -50,14 +53,14 @@ function HomeRoute({ initialData }) {
   }, [initialData]);
 
   React.useEffect(() => {
-    if (state.status !== 'success') return;
+    if (state.status !== 'success' || lab) return;
     let stop;
     const start = setTimeout(() => { stop = observePortfolio(state.data?.projects); }, 0);
     return () => {
       clearTimeout(start);
       stop?.();
     };
-  }, [state.status, state.data]);
+  }, [state.status, state.data, lab]);
 
   if (state.error?.status === 404) {
     return h('main', { className: 'loading-screen' },
@@ -84,5 +87,5 @@ function HomeRoute({ initialData }) {
     );
   }
 
-  return h(Home, { data: state.data });
+  return lab ? h(LabPage, { data: state.data, slug }) : h(Home, { data: state.data });
 }

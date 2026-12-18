@@ -84,22 +84,20 @@
   box-sizing: border-box;
 }
 
-/* El tema nuevo se expande desde el control de la cabecera, en ambos sentidos. */
-[data-theme-overlay] { view-transition-name: theme-overlay; }
+/* Un solo barrido para el fondo, la escena y sus etiquetas. */
 :root[data-theme-switch]::view-transition { pointer-events: none; }
 :root[data-theme-switch]::view-transition-old(root),
-:root[data-theme-switch]::view-transition-new(root),
-:root[data-theme-switch]::view-transition-old(theme-overlay),
-:root[data-theme-switch]::view-transition-new(theme-overlay) {
+:root[data-theme-switch]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-:root[data-theme-switch]::view-transition-new(root),
-:root[data-theme-switch]::view-transition-new(theme-overlay) {
+:root[data-theme-switch]::view-transition-new(root) {
   --origin: var(--theme-x) var(--theme-y);
   animation: theme-reveal 520ms cubic-bezier(.42, 0, .67, .65) both;
 }
-:root[data-theme-switch]::view-transition-new(theme-overlay) { --origin: var(--overlay-origin); }
+/* En la primera captura, dejar que el navegador prepare las superficies
+   de ambos temas antes de que el borde del círculo empiece a moverse. */
+:root[data-theme-switch="first"]::view-transition-new(root) { animation-delay: 70ms; }
 :root[data-theme-switch] :is(body, a, button, .architecture-picker span) {
   transition-duration: 0s;
 }
@@ -932,6 +930,29 @@ textarea.form-control {
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
+.lab-editor, .lab-fields { display: grid; gap: 18px; min-width: 0; }
+.lab-editor .admin-edit-card { min-width: 0; overflow-wrap: anywhere; }
+.lab-edit-heading, .lab-edit-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lab-edit-heading { justify-content: space-between; }
+.lab-edit-controls { margin-block: 16px; }
+.lab-editor summary { cursor: pointer; color: var(--color-text); }
+.lab-editor summary span { color: var(--color-accent); font-size: .85rem; margin-left: 12px; }
+.lab-editor summary small { display: block; margin: 5px 0 0 16px; color: var(--color-text-muted); }
+.lab-editor .admin-form-grid { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab-editor .form-label { min-width: 0; }
+.lab-editor textarea[id$="-code"] { font-family: Consolas, monospace; }
+.lab-editor button:disabled { cursor: not-allowed; opacity: .55; }
+.lab-editor .btn { gap: 6px; }
+@media (max-width: 760px) {
+  .lab-editor .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .lab-edit-controls .btn { flex: 1 1 130px; }
+}
+
 .admin-tabs button {
   padding: 0 14px;
   white-space: nowrap;
@@ -1107,9 +1128,13 @@ textarea.form-control {
 
   .admin-menu {
     min-width: 0;
-    grid-template-columns: repeat(5, minmax(132px, 1fr));
-    overflow-x: auto;
-    padding-bottom: 4px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  }
+
+  .admin-menu button {
+    padding: 0 6px;
+    text-align: center;
+    font-size: .91rem;
   }
 
   .admin-stat-grid,

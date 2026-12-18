@@ -484,18 +484,8 @@
 
 .stack-dock canvas.is-rendered {
   opacity: 1;
-  view-transition-name: stack-canvas;
 }
 
-/* La escena sigue viva sobre los dos temas, sin una segunda imagen congelada. */
-::view-transition-old(stack-canvas) { display: none; }
-::view-transition-group(stack-canvas),
-::view-transition-new(stack-canvas) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-/* Conservar las etiquetas por encima del lienzo durante el cambio de tema. */
 .stack-controls {
   position: absolute;
   inset: 0;

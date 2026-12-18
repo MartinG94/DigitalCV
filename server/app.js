@@ -38,13 +38,33 @@ function createApi({ hosted = false } = {}) {
     res.set('Cache-Control', 'no-store').json({ status: 'ok' });
   });
 
+  app.get('/sitemap.xml', async (_req, res) => {
+    const { siteUrl, labPath } = await import('../shared/experiments.mjs');
+    const { experiments } = await readPublished();
+    const paths = ['/'];
+    if (experiments.length) paths.push(labPath(), ...experiments.map(item => labPath(item.slug)));
+    res.set('Cache-Control', 'no-cache').type('application/xml').send(
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      paths.map(path => '  <url><loc>' + siteUrl + path + '</loc></url>').join('\n') + '\n</urlset>'
+    );
+  });
+
   if (hosted || process.env.NODE_ENV === 'production') {
-    app.get('/', async (_req, res, next) => {
+    app.get(['/', '/lab', '/lab/:slug', '/lab/*rest'], async (req, res, next) => {
       res.set('Cache-Control', 'no-cache');
+      const lab = req.path !== '/';
+      const slug = req.params.slug;
       try {
         const data = await readPublished();
+        if (lab && (req.params.rest || !data.experiments.length ||
+            (slug && !data.experiments.some(item => item.slug === slug)))) {
+          return res.status(404).set('X-Robots-Tag', 'noindex').type('html').send(
+            '<!doctype html><html lang="es"><meta charset="utf-8"><title>Experimento no disponible</title>' +
+            '<h1>Experimento no disponible</h1><a href="/">Volver al portfolio</a></html>'
+          );
+        }
         const { renderPortfolio } = await import('./dist/portfolio.mjs');
-        res.type('html').send(renderPortfolio(data));
+        res.type('html').send(renderPortfolio(data, { lab, slug }));
       } catch (error) {
         if (error.isContentError && error.status === 404) {
           return res.status(404).set('X-Robots-Tag', 'noindex').type('html')

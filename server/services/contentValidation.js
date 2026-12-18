@@ -49,6 +49,10 @@ function collectUrlErrors(value, path = '') {
 }
 
 async function validateResource(resource, payload) {
+  if (resource === 'experiments') {
+    const { experimentErrors } = await import('../../shared/experiments.mjs');
+    return Object.entries(experimentErrors(payload)).map(([field, message]) => 'Laboratorio ' + field + ' · ' + message);
+  }
   if (payload === null || payload === undefined) {
     return [`Falta el contenido de ${resource}.`];
   }
