@@ -1,35 +1,53 @@
 import React from 'react';
-import { Maximize2, X } from 'lucide-react';
-import { isMediaUrl } from '../../../shared/media.mjs';
+import { Maximize2, Play, X } from 'lucide-react';
+import { isMediaUrl, isProjectVideo } from '../../../shared/media.mjs';
 import { h } from './ui.js';
 
-export function ImagePreview({ title, sources, diploma = false }) {
+export function ImagePreview({ title, sources, diploma = false, video }) {
   const dialog = React.useRef(null);
   const [active, setActive] = React.useState(null);
   const [failed, setFailed] = React.useState([]);
+  const [hover, setHover] = React.useState(false);
+  const canPlay = isProjectVideo(video) && !failed.includes(video);
   const images = [...new Set(sources)].filter(src =>
     (isMediaUrl(src) || (diploma && typeof src === 'string' && src.startsWith('blob:'))) && !failed.includes(src)
   );
-  if (!images.length) return null;
+  if (!images.length && !canPlay) return null;
 
-  const pair = images.length > 1;
+  const pair = !canPlay && images.length > 1;
   const className = diploma ? 'diploma-visual' : pair ? 'work-visual phone-pair' : 'work-visual';
+  const fail = src => setFailed(previous => [...previous, src]);
   return h('div', { className },
-    ...images.map((src, index) => {
-      const label = pair ? `${title} · Captura ${index + 1} de ${images.length}` : title;
+    ...(canPlay ? [video] : images).map((src, index) => {
+      const description = canPlay || diploma ? title : `vista de ${title}`;
+      const label = pair ? `${description} · Captura ${index + 1} de ${images.length}` : description;
+      const poster = canPlay ? images[0] : src;
       return h('a', {
-        href: src, className: 'preview-trigger', key: src,
-        'aria-label': `Ampliar ${label}`, 'aria-haspopup': 'dialog',
+        href: src, className: canPlay ? 'preview-trigger video-trigger' : 'preview-trigger', key: src,
+        'aria-label': canPlay ? `Reproducir video de ${title}` : `Ampliar ${label}`, 'aria-haspopup': 'dialog',
+        onPointerEnter: event => {
+          if (canPlay && event.pointerType === 'mouse' && !navigator.connection?.saveData &&
+              window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+            setHover(true);
+          }
+        },
+        onPointerLeave: () => setHover(false),
         onClick: event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !dialog.current?.showModal) return;
           event.preventDefault();
+          setHover(false);
           setActive({ src, label });
           dialog.current.showModal();
         }
       },
-      h('img', { src, alt: label, loading: 'lazy', decoding: 'async',
-        onError: () => setFailed(previous => [...previous, src]) }),
-      h('span', { className: 'preview-zoom', 'aria-hidden': true }, h(Maximize2, { size: 15 }))
+      poster && h('img', { src: poster, alt: label, loading: 'lazy', decoding: 'async', onError: () => fail(poster) }),
+      canPlay && hover && !active && h('video', {
+        src, muted: true, autoPlay: true, playsInline: true, 'aria-hidden': true, tabIndex: -1,
+        onError: () => setHover(false), onEnded: () => setHover(false)
+      }),
+      canPlay
+        ? h('span', { className: 'video-play', 'aria-hidden': true }, h(Play, { size: 16, fill: 'currentColor' }), 'Ver video')
+        : h('span', { className: 'preview-zoom', 'aria-hidden': true }, h(Maximize2, { size: 15 }))
       );
     }),
     h('dialog', {
@@ -42,6 +60,11 @@ export function ImagePreview({ title, sources, diploma = false }) {
       h('button', { type: 'button', 'aria-label': 'Cerrar vista ampliada',
         onClick: () => dialog.current.close() }, h(X, { size: 22 }))
     ),
-    active && h('img', { src: active.src, alt: active.label }))
+    active && (canPlay
+      ? h('video', {
+        src: active.src, controls: true, playsInline: true, autoPlay: true, 'aria-label': title,
+        onError: () => { dialog.current.close(); fail(video); }
+      })
+      : h('img', { src: active.src, alt: active.label })))
   );
 }

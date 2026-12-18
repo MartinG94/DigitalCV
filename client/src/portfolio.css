@@ -571,6 +571,41 @@
   transition: transform 220ms;
 }
 .preview-trigger img { display: block; width: 100%; max-height: 55cqw; object-fit: contain; }
+.portfolio .video-trigger {
+  aspect-ratio: 16 / 9;
+  cursor: pointer;
+  background: #0d1727;
+}
+.video-trigger img, .video-trigger video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.video-play {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid #ffffff45;
+  border-radius: 30px;
+  background: #0b1223f2;
+  color: white;
+  font-size: .88rem;
+  font-weight: 700;
+  box-shadow: 0 4px 15px #070d2440;
+}
+.video-trigger video + .video-play { opacity: 0; }
+.image-viewer video {
+  display: block;
+  width: min(94vw, 1440px);
+  max-height: calc(95dvh - 90px);
+  background: #090e15;
+}
 .preview-zoom {
   position: absolute;
   bottom: 10px;

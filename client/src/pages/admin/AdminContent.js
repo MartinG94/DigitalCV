@@ -45,7 +45,8 @@ const fieldLabels = {
   githubUrl: 'URL GitHub',
   demoUrl: 'URL demo',
   status: 'Estado',
-  image: 'Captura principal',
+  video: 'Video del proyecto',
+  image: 'Portada del video o captura principal',
   secondaryImage: 'Segunda captura móvil',
   title: 'Título',
   issuer: 'Emisor',
@@ -64,7 +65,8 @@ const fieldHelp = {
   items: 'Un item por línea.',
   githubUrl: 'Usa una URL completa, por ejemplo https://github.com/usuario/proyecto.',
   demoUrl: 'Usa una URL completa si el proyecto tiene demo publica.',
-  image: 'URL o ruta de la captura. Si no cargás imágenes, se muestra solo la descripción.',
+  video: 'URL directa o ruta a un MP4 o WebM. Recomendamos un recorrido de 12 a 18 segundos sin sonido.',
+  image: 'Se muestra antes de reproducir el video. Si no hay video, se puede ampliar la captura.',
   secondaryImage: 'Opcional. Usá dos capturas verticales para mostrar pantallas de una app.',
   institutionUrl: 'URL a la que lleva el nombre de la institución.'
 };
@@ -75,6 +77,7 @@ const placeholders = {
   github: 'https://github.com/usuario',
   githubUrl: 'https://github.com/usuario/proyecto',
   demoUrl: 'https://proyecto.com',
+  video: '/previews/mi-proyecto.mp4',
   period: 'Ene 2024 - Actualidad',
   status: 'En desarrollo',
   availability: 'Escuchando propuestas'
@@ -119,6 +122,7 @@ const templates = {
     githubUrl: '',
     demoUrl: '',
     status: 'En desarrollo',
+    video: '',
     image: '',
     secondaryImage: ''
   },

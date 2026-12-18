@@ -6,7 +6,7 @@ El objetivo es que una persona que busca un analista de sistemas con experiencia
 
 1. Abrí la [portada](https://martinguillen.vercel.app/) sin JavaScript. Comprobá que se lean la experiencia, los proyectos y los logros y que los enlaces funcionen. Los borradores y el detalle de las materias deben permanecer privados.
 2. Revisá el título y la descripción en el código fuente. Se editan en **Configuración** mediante el título del sitio y el subtítulo de portada. El [perfil estructurado](https://developers.google.com/search/docs/appearance/structured-data/profile-page?hl=es) debe coincidir con el perfil visible.
-3. Verificá la propiedad de la URL en Google Search Console, enviá el [mapa del sitio](https://martinguillen.vercel.app/sitemap.xml) y usá la [inspección de URLs](https://support.google.com/webmasters/answer/9012289?hl=es) para probar la versión publicada y consultar si está indexada. El mapa incluye una sola página porque las secciones son enlaces internos.
+3. Conservá la etiqueta de verificación en `client/src/entry-server.jsx` y el archivo de Google de `client/static/`. La propiedad en Search Console usa el prefijo completo con HTTPS. Revisá el [mapa del sitio](https://martinguillen.vercel.app/sitemap.xml) y usá la [inspección de URLs](https://support.google.com/webmasters/answer/9012289?hl=es) para comprobar la indexación y la URL canónica elegida. El mapa incluye una sola página porque las secciones son enlaces internos.
 
 ## Próximas mejoras de contenido
 

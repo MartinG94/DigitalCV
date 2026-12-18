@@ -28,6 +28,27 @@ test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilus
   assert.doesNotMatch(render([{ name: 'Privado', image: '' }]), /<img|work-visual|<svg/);
 });
 
+test('un video reemplaza las capturas, con portada liviana y enlace sin JavaScript', async () => {
+  const render = project => renderToStaticMarkup(React.createElement(ProjectsSection, { projects: [project] }));
+  const base = { name: 'Ejemplo', status: 'Demo', image: '/uno.webp', secondaryImage: '/dos.png' };
+  for (const video of ['/previews/ejemplo.mp4', 'https://example.org/demo.webm?v=2']) {
+    const project = { ...base, video };
+    const saved = await validateChanges({ projects: [project] }, ['projects']);
+    const html = render(saved.projects[0]);
+    assert.ok(html.includes('href="' + video + '"'));
+    assert.match(html, /aria-label="Reproducir video de Ejemplo"/);
+    assert.match(html, /src="\/uno.webp"[^>]*loading="lazy"/);
+    assert.doesNotMatch(html, /<video|dos.png|phone-pair/);
+    assert.match(render({ video, name: 'Ejemplo' }), /Ver video/);
+  }
+  for (const video of ['/demo.jpg', '/ejemplo?video=otro.mp4', 'javascript:a.mp4', '//otro.host/a.mp4', 42]) {
+    const project = { ...base, video };
+    await assert.rejects(validateChanges({ projects: [project] }, ['projects']), { status: 400 });
+    assert.match(render(project), /phone-pair/);
+    assert.doesNotMatch(render(project), /Ver video|javascript:/);
+  }
+});
+
 test('las habilidades conservan su nombre y comparten íconos accesibles con los proyectos', () => {
   const items = ['MySql', 'React', 'Angular', 'Pruebas funcionales'];
   const primary = ['Tecnología nueva'];

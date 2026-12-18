@@ -11,10 +11,23 @@ export function isMediaUrl(value) {
   }
 }
 
+export function isProjectVideo(value) {
+  if (!isMediaUrl(value)) return false;
+  try {
+    return /\.(mp4|webm)$/i.test(new URL(value, 'https://portfolio.invalid').pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function mediaErrors(resource, item) {
   const fields = resource === 'education' ? ['institutionUrl']
     : resource === 'projects' ? ['image', 'secondaryImage'] : [];
   const errors = {};
+  const video = item?.video;
+  if (resource === 'projects' && video != null && video !== '' && !isProjectVideo(video)) {
+    errors.video = 'Usá una ruta local o una URL directa a un archivo MP4 o WebM.';
+  }
   for (const field of fields) {
     const value = item?.[field];
     if (value != null && value !== '' && !isMediaUrl(value)) {

@@ -76,8 +76,8 @@ export function ProjectCard({ project }) {
   ].filter(([url]) => url);
 
   return h('article', { className: 'work-item' },
-    h(ImagePreview, { key: `${project.image}|${project.secondaryImage}`, title: `vista de ${project.name}`,
-      sources: [project.image, project.secondaryImage] }),
+    h(ImagePreview, { key: `${project.video}|${project.image}|${project.secondaryImage}`, title: project.name,
+      video: project.video, sources: [project.image, project.secondaryImage] }),
     h('div', { className: 'work-copy' },
       project.status && h('span', { className: 'work-status' }, project.status),
       h('h3', null, project.name),

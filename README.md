@@ -240,9 +240,11 @@ En **Contenido → Logros** podés adjuntar, reemplazar o quitar un diploma en P
 
 Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
 
-### Capturas de proyectos y enlaces de formación
+### Videos, capturas de proyectos y enlaces de formación
 
-En **Proyectos**, cargá la URL de una captura o dos imágenes verticales de una app. Cada imagen se puede ampliar con un clic y cerrar con Escape. Si faltan las imágenes, la tarjeta conserva su descripción y los enlaces.
+En **Proyectos**, podés indicar un video MP4 o WebM por tarjeta. Usá un enlace directo como `/previews/mi-proyecto.mp4` y una imagen de portada en formato 16:9. Para una demo breve, elegí un recorrido de 12 a 18 segundos con datos ficticios y textos legibles sin sonido. Subí los archivos a `client/static/previews/` y desplegá el código antes de guardar las rutas en el panel.
+
+Al pasar el mouse se reproduce una vista previa silenciosa, salvo que el dispositivo indique movimiento reducido o ahorro de datos. Un clic o Enter abre el reproductor con controles. Escape lo cierra. Sin JavaScript, el enlace abre el archivo. Sin video, podés mostrar una captura ampliable o dos imágenes verticales de una app.
 
 En **Formación**, podés enlazar el nombre de cada institución a su sitio oficial. El panel admite enlaces web y rutas como `/previews/app.png`. Para servir capturas desde este proyecto, agregá las imágenes a `client/static/previews/` y desplegá la aplicación antes de publicar las rutas en el panel.
 
