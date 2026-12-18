@@ -314,6 +314,7 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     const visible = async () => {
       const html = await (await get('/')).text();
       const enabled = (await (await get('/api/cv')).json()).settings.interactiveSkills === true;
+      assert.equal((await (await admin('metrics/summary')).json()).interactiveSkills, enabled);
       assert.equal(html.includes('class="skill-explorer"'), enabled);
       assert.equal(html.includes('class="toolkit"'), !enabled);
       return enabled;

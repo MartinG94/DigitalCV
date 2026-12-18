@@ -4,7 +4,7 @@ import { getDraft, saveDraft } from '../../services/adminService.js';
 import { StatusMessage } from '../ui.js';
 import { PublishButton, sectionNames } from './PublishButton.jsx';
 
-export function SkillDisplay() {
+export function SkillDisplay({ onPublished }) {
   const navigate = useNavigate();
   const [draft, setDraft] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
@@ -56,7 +56,10 @@ export function SkillDisplay() {
               ? 'Por publicar · ' + sectionNames(draft.changedResources)
               : 'Coincide con la portada'}</span>
             <button className="btn btn-outline" type="button" disabled={saving} onClick={preview}>Ver habilidades</button>
-            <PublishButton draft={draft} disabled={saving || Boolean(error)} onPublished={setDraft} />
+            <PublishButton draft={draft} disabled={saving || Boolean(error)} onPublished={snapshot => {
+              setDraft(snapshot);
+              onPublished(snapshot);
+            }} />
           </div>
         </>
       )}

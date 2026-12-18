@@ -258,7 +258,7 @@ En **Resumen** elegí 7, 30 o 90 días, o todo el historial disponible. Abrí un
 
 - **Proyectos.** Cada reproducción, caso abierto, ampliación de captura o enlace suma una acción. Los enlaces incluyen el salto desde una habilidad. Una ficha visible al 25 % durante 700 ms suma una vista aparte, una vez por carga.
 - **Videos.** Cuenta la primera reproducción efectiva por apertura del visor. El progreso se calcula con los intervalos reproducidos. Adelantar, repetir, pausar o pasar el mouse por la tarjeta no infla el total. Se muestra el promedio y cuántas reproducciones alcanzaron el 90 %.
-- **Habilidades.** Se cuentan las aperturas directas y desde otra habilidad. Las búsquedas quedan fuera. Proyectos y habilidades se agrupan por nombre.
+- **Habilidades.** Se cuentan las aperturas directas y desde otra habilidad. Con la lista clásica publicada, el panel indica que la medición está pausada y conserva los datos anteriores. Las búsquedas quedan fuera. Proyectos y habilidades se agrupan por nombre.
 - **Visitas.** Cada carga de la portada suma una visita. La profundidad registra el mayor tramo de desplazamiento alcanzado, en cuartos. Los registros antiguos sin esta medición quedan fuera del denominador.
 
 La portada envía datos a `POST /api/interaction`. El avance de cada visita o video actualiza un registro con una clave aleatoria de esa apertura. El panel y la vista previa privada quedan excluidos. Los resúmenes requieren sesión en `GET /api/admin/metrics/summary?days=30`. Sin el parámetro se consulta el historial disponible. Ejecutá `node --test test/analytics.test.js` para probar los cálculos y la persistencia en memoria.

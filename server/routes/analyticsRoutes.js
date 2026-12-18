@@ -1,7 +1,7 @@
 const express = require('express');
 const { randomUUID } = require('node:crypto');
 const { requireAuth } = require('../middleware/authMiddleware');
-const { createEvent, readEvents, readRecentEvents } = require('../services/analyticsRepository');
+const { createEvent, readReportData, readRecentEvents } = require('../services/analyticsRepository');
 const { buildSummary } = require('../services/analyticsSummary');
 
 const router = express.Router();
@@ -49,7 +49,10 @@ async function handleSummary(req, res, next) {
     const days = req.query.days ?? '0';
     if (!['0', '7', '30', '90'].includes(days)) return res.status(400).json({ message: 'Período inválido.' });
     const recent = req.query.recent === '50' ? 50 : 10;
-    res.set('Cache-Control', 'private, no-store').json(buildSummary(await readEvents(), Number(days), Date.now(), recent));
+    const { events, interactiveSkills } = await readReportData();
+    res.set('Cache-Control', 'private, no-store').json({
+      ...buildSummary(events, Number(days), Date.now(), recent), interactiveSkills
+    });
   } catch (error) {
     next(error);
   }

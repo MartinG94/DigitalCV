@@ -37,17 +37,29 @@ async function createEvent(event) {
   return event;
 }
 
-async function readRecentEvents(limit) {
-  const db = await database();
-  const { rows } = await db.execute({
+function recentQuery(limit) {
+  return {
     sql: 'SELECT data FROM analytics_events ORDER BY created_at DESC, rowid DESC LIMIT ?',
     args: [Math.max(1, Math.min(maxEvents, Math.trunc(limit)))]
-  });
+  };
+}
+
+async function readRecentEvents(limit) {
+  const db = await database();
+  const { rows } = await db.execute(recentQuery(limit));
   return rows.map(row => JSON.parse(row.data));
 }
 
-async function readEvents() {
-  return (await readRecentEvents(maxEvents)).reverse();
+async function readReportData() {
+  const db = await database();
+  const [events, portfolio] = await db.batch([
+    recentQuery(maxEvents),
+    "SELECT json_type(published, '$.settings.interactiveSkills') AS mode FROM cv_publications WHERE id = 1"
+  ], 'read');
+  return {
+    events: events.rows.map(row => JSON.parse(row.data)).reverse(),
+    interactiveSkills: portfolio.rows[0]?.mode === 'true'
+  };
 }
 
-module.exports = { createEvent, importEvents, maxEvents, readEvents, readRecentEvents };
+module.exports = { createEvent, importEvents, maxEvents, readReportData, readRecentEvents };

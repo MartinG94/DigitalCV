@@ -55,7 +55,7 @@ function Breakdown({ group, item }) {
   );
 }
 
-function Ranking({ group, items, full }) {
+function Ranking({ group, items, full, paused }) {
   const [expanded, setExpanded] = React.useState(false);
   const maximum = items[0]?.count || 1;
   const visible = full || expanded ? items : items.slice(0, 4);
@@ -63,7 +63,7 @@ function Ranking({ group, items, full }) {
   return (
     <article className={'admin-panel interest-ranking interest-' + key}>
       <h2><Icon size={20} aria-hidden="true" />{title}</h2>
-      <p>{group.hint}</p>
+      <p>{paused ? 'Medición pausada. La portada usa la lista clásica.' : group.hint}</p>
       {visible.length ? (
         <ol>
           {visible.map(item => (
@@ -85,7 +85,9 @@ function Ranking({ group, items, full }) {
             </li>
           ))}
         </ol>
-      ) : <div className="interest-empty">{group.empty}</div>}
+      ) : <div className="interest-empty">{paused
+        ? 'Para medir nuevas consultas, activá «Habilidades interactivas» en Resumen y publicá el cambio.'
+        : group.empty}</div>}
       {!full && items.length > 4 && (
         <button type="button" className="interest-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Ver menos' : 'Ver más (' + (items.length - 4) + ')'}
@@ -160,7 +162,8 @@ export function InterestReport({ full = false }) {
             </Link>}
           </div>
           <div className="interest-rankings">
-            {groups.map(group => <Ranking key={group.key} group={group} items={summary[group.key]} full={full} />)}
+            {groups.map(group => <Ranking key={group.key} group={group} items={summary[group.key]} full={full}
+              paused={group.key === 'skills' && summary.interactiveSkills === false} />)}
           </div>
           <Contacts summary={summary} />
           {full && <TrafficDetails summary={summary} />}
