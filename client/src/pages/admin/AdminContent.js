@@ -4,6 +4,8 @@ import { h, EmptyState, LoadingState, StatusMessage } from '../../components/ui.
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { getDraft, saveDraft } from '../../services/adminService.js';
 import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
+import { ProjectLayoutEditor } from '../../components/admin/ProjectLayoutEditor.jsx';
+import { editableProjects } from '../../../../shared/projectLayout.mjs';
 import { resourceLabels, formatDate } from '../../components/admin/PublishButton.jsx';
 import { StudyPlanEditor, emptyStudyPlan } from '../../components/admin/StudyPlanEditor.jsx';
 import { analyzeStudyPlan } from '../../../../shared/studyPlan.mjs';
@@ -14,7 +16,7 @@ const resourceHelp = {
   experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
   education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
   skills: 'Categorías de habilidades y herramientas.',
-  projects: 'El primer proyecto de la lista se destaca debajo de la presentación.',
+  projects: 'Ordená las tarjetas y elegí su ancho en escritorio. En celulares se apilan en el mismo orden.',
   achievements: 'Certificaciones, logros e hitos verificables.',
   settings: 'Textos generales, contacto y disponibilidad del sitio.'
 };
@@ -122,6 +124,7 @@ const templates = {
     githubUrl: '',
     demoUrl: '',
     status: 'En desarrollo',
+    columns: 1,
     video: '',
     image: '',
     secondaryImage: ''
@@ -299,8 +302,9 @@ function ArrayEditor({ resource, value, errors, onChange }) {
     const item = clone(templates[resource] || {});
     if (withPlan) item.studyPlan = emptyStudyPlan();
     onChange([...items, item]);
-    if (education) {
-      requestAnimationFrame(() => document.getElementById(`field-${items.length}-institution`)?.focus());
+    if (education || resource === 'projects') {
+      const field = education ? 'institution' : 'name';
+      requestAnimationFrame(() => document.getElementById(`field-${items.length}-${field}`)?.focus());
     }
   };
   const updateItem = (index, item) => onChange(items.map((entry, currentIndex) => (currentIndex === index ? item : entry)));
@@ -323,8 +327,12 @@ function ArrayEditor({ resource, value, errors, onChange }) {
         ? h('div', { className: 'education-actions' },
           h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: () => addItem(true) }, 'Agregar carrera'),
           h('button', { className: 'btn btn-outline btn-small', type: 'button', onClick: () => addItem() }, 'Agregar curso'))
-        : h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: () => addItem() }, `Agregar ${resourceLabels[resource] || 'registro'}`)
+        : h('button', { className: 'btn btn-secondary btn-small', type: 'button', onClick: () => addItem() },
+          resource === 'projects' ? 'Agregar proyecto' : `Agregar ${resourceLabels[resource] || 'registro'}`)
     ),
+    resource === 'projects' && items.length > 0 && h(ProjectLayoutEditor, {
+      projects: items, onChange, onUpdate: updateItem
+    }),
     items.length
       ? items.map((item, index) =>
         h(
@@ -339,7 +347,8 @@ function ArrayEditor({ resource, value, errors, onChange }) {
           h(ObjectEditor, {
             value: education || resource === 'projects' ? { ...templates[resource], ...item } : item,
             errors,
-            hidden: [`${index}.studyPlan`, `${index}.certificateId`, `${index}.certificateFile`],
+            hidden: [`${index}.studyPlan`, `${index}.certificateId`, `${index}.certificateFile`,
+              resource === 'projects' && `${index}.columns`],
             pathPrefix: String(index),
             onChange: (updated) => updateItem(index, updated)
           }),
@@ -428,8 +437,9 @@ export function AdminContent({ initialResource = 'profile' }) {
   const [message, setMessage] = React.useState(null);
 
   const applyDraft = React.useCallback((snapshot, success) => {
-    setDraft(snapshot);
-    setData(snapshot.content);
+    const content = { ...snapshot.content, projects: editableProjects(ensureArray(snapshot.content.projects)) };
+    setDraft({ ...snapshot, content });
+    setData(content);
     setFile(null);
     setErrors({});
     setMessage(success ? { tone: 'success', text: success } : null);

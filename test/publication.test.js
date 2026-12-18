@@ -279,6 +279,28 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.deepEqual((await load()).content.education, [{ ...withDetails, studyPlan: upgraded }]);
   });
 
+  await t.test('el orden y los anchos de los proyectos solo cambian en la portada al publicar', async () => {
+    const before = await load();
+    const previous = (await (await get('/api/cv')).json()).projects;
+    const projects = [
+      { name: 'Aplicación móvil', status: 'Demo', columns: 1, video: '/previews/app.mp4' },
+      { name: 'Sistema de gestión', status: 'En desarrollo', columns: 2 }
+    ];
+    for (const columns of [0, 3, 1.5, '2', false, null]) {
+      const invalid = await save(before.revision, { projects: [{ ...projects[0], columns }] });
+      assert.equal(invalid.status, 400);
+    }
+    const response = await save(before.revision, { projects });
+    assert.equal(response.status, 200);
+    const draft = await load();
+    assert.deepEqual(draft.content.projects, projects);
+    assert.deepEqual((await (await get('/api/cv')).json()).projects, previous);
+    assert.equal((await publish(draft.revision)).status, 200);
+    assert.deepEqual((await (await get('/api/cv')).json()).projects, projects);
+    const html = await (await get('/')).text();
+    assert.match(html, /<article class="work-item">.*?Aplicación móvil.*?<article class="work-item work-item-wide">.*?Sistema de gestión/s);
+  });
+
   await t.test('las aprobaciones y fechas por carrera siguen privadas y los cursos conservan su descripción', async () => {
     const subjects = Array.from({ length: 12 }, (_, i) => ({ name: `Materia ${i + 1}`, approvedAt: '2024-07-11' }));
     const education = [

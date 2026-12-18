@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUpRight, Award, Download, Mail, MapPin } from 'lucide-r
 import { h, SkillBadge } from '../components/ui.js';
 import { ExperienceCard, EducationCard, ProjectCard, AchievementCard } from '../components/Cards.js';
 import { trackEvent } from '../services/trackingService.js';
+import { projectColumns } from '../../../shared/projectLayout.mjs';
 
 function socialLinks(contact) {
   return ['github', 'linkedin'].filter(key => contact[key]).map(key => {
@@ -53,7 +54,9 @@ function Section({ id, title, children }) {
 export function ProjectsSection({ projects }) {
   return h(Section, { id: 'proyectos', title: 'Proyectos' },
     h('div', { className: 'work-grid' },
-      ...projects.map((project, index) => h(ProjectCard, { key: index, project })))
+      ...projects.map((project, index) => h(ProjectCard, {
+        key: index, project, columns: projectColumns(project, index)
+      })))
   );
 }
 

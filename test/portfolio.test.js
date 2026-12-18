@@ -17,6 +17,21 @@ test('el build solo incorpora las vistas públicas, sin copiar el directorio de 
   assert.equal(existsSync(path.join(dist, 'cv')), false);
 });
 
+test('el ancho acompaña a cada proyecto al reordenar incluso las fichas anteriores al editor', async () => {
+  const { editableProjects } = await import('../shared/projectLayout.mjs');
+  const render = projects => renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));
+  const previous = [{ name: 'Uno' }, { name: 'Dos' }, { name: 'Tres' }];
+  const [one, two, three] = editableProjects(previous);
+  assert.equal(Object.hasOwn(previous[0], 'columns'), false);
+  assert.deepEqual([one.columns, two.columns, three.columns], [2, 1, 1]);
+  assert.equal(render(previous), render([one, two, three]));
+  const moved = render([two, one, { ...three, columns: 2 }]);
+  assert.deepEqual([...moved.matchAll(/<article class="(work-item[^"]*)"/g)].map(match => match[1]),
+    ['work-item', 'work-item work-item-wide', 'work-item work-item-wide']);
+  assert.ok(moved.indexOf('Dos') < moved.indexOf('Uno'));
+  assert.doesNotMatch(render([two, three]), /work-item-wide/);
+});
+
 test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilustraciones', () => {
   const project = { name: 'App', image: '/previews/uno.png', secondaryImage: '/previews/dos.png' };
   const render = projects => renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));

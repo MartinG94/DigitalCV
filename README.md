@@ -79,7 +79,7 @@ La aplicación histórica `DigitalCV/` se instala por separado con `npm ci --pre
 
 Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los siete JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
 
-La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). El primer proyecto de la lista ocupa el espacio destacado. Los títulos y las fichas se animan cada vez que vuelven a entrar en pantalla, tanto al bajar como al subir. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
+La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). Cada proyecto puede ocupar una o dos columnas. Los títulos y las fichas se animan cada vez que vuelven a entrar en pantalla, tanto al bajar como al subir. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
 
 Las etiquetas de habilidades, proyectos y experiencia usan [React Icons](https://react-icons.github.io/react-icons/) y [Lucide](https://lucide.dev/). Al agregar una tecnología nueva, registrá su nombre y sus variantes en [SkillIcon.js](client/src/components/SkillIcon.js). Si no hay una coincidencia, se muestra el nombre junto a un símbolo de código.
 
@@ -239,6 +239,12 @@ El dashboard usa React Router real:
 En **Contenido → Logros** podés adjuntar, reemplazar o quitar un diploma en PDF de hasta 2,5 MiB por logro. Revisalo con **Ver diploma (PDF)** en la vista previa. Al publicar, cualquier visitante podrá abrir el documento completo. Los diplomas se guardan en Turso y son independientes de la descarga del CV.
 
 Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
+
+### Orden y tamaño de los proyectos
+
+En **Proyectos → Orden y tamaño**, usá las flechas para mover cada tarjeta y elegí **1 columna** o **2 columnas**. Al hacer clic en un nombre, el editor va a su ficha. En pantallas angostas las tarjetas se apilan en el orden elegido. Para evitar huecos en escritorio, colocá las tarjetas de una columna de a pares antes de una de ancho completo.
+
+Guardá el borrador y revisá la vista previa antes de publicar. El orden se guarda en la lista de proyectos. Cada ficha tiene un campo opcional `columns` de valor numérico 1 o 2. En publicaciones antiguas, el primer proyecto conserva las dos columnas y los demás una. El editor conserva esos anchos al reordenar.
 
 ### Videos, capturas de proyectos y enlaces de formación
 

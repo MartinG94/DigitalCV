@@ -66,7 +66,11 @@ async function validateResource(resource, payload) {
 
   if (Array.isArray(payload)) {
     const { mediaErrors } = await import('../../shared/media.mjs');
+    const { columnOptions } = await import('../../shared/projectLayout.mjs');
     payload.forEach((item, index) => {
+      if (resource === 'projects' && item?.columns !== undefined && !columnOptions.includes(item.columns)) {
+        requiredErrors.push(`projects[${index}].columns debe ser 1 o 2.`);
+      }
       if (resource === 'achievements' && item?.certificateFile !== undefined) {
         requiredErrors.push(`achievements[${index}] · Adjuntá el PDF por separado.`);
       }

@@ -69,13 +69,13 @@ export function EducationCard({ item: entry }) {
   );
 }
 
-export function ProjectCard({ project }) {
+export function ProjectCard({ project, columns }) {
   const links = [
     [project.githubUrl, 'GitHub', 'github'],
     [project.demoUrl, 'Ver demo', 'project-demo']
   ].filter(([url]) => url);
 
-  return h('article', { className: 'work-item' },
+  return h('article', { className: columns === 2 ? 'work-item work-item-wide' : 'work-item' },
     h(ImagePreview, { key: `${project.video}|${project.image}|${project.secondaryImage}`, title: project.name,
       video: project.video, sources: [project.image, project.secondaryImage] }),
     h('div', { className: 'work-copy' },

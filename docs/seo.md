@@ -15,6 +15,17 @@ El objetivo es que una persona que busca un analista de sistemas con experiencia
 - **Mostrar el análisis funcional.** Explicar un flujo de Nutri-PANEL desde el turno hasta el seguimiento nutricional. Describir una regla del negocio y su criterio de aceptación, sin exponer clientes, enlaces privados ni datos clínicos.
 - **Facilitar el contacto.** Cerrar cada caso con un enlace a contacto que conserve el contexto del proyecto.
 
+## Propuesta de páginas individuales
+
+Usar una plantilla de React en `/proyectos/:slug` dentro del mismo sitio. El enlace **Ver caso** de cada tarjeta abriría la página completa. **Ver video** seguiría abriendo el reproductor. El orden y el ancho de las tarjetas solo afectarían la portada.
+
+1. **Edición.** Reutilizar el nombre, la descripción, el video, la portada, las tecnologías y los enlaces de la ficha. Agregar una dirección corta y única, el problema, el aporte personal, las decisiones técnicas y el resultado. La dirección debe mantenerse al cambiar el nombre o la posición del proyecto.
+2. **Publicación.** Permitir previsualizar el caso con la sesión del panel. Mostrar el enlace en la portada solo al publicar el caso. Las fichas sin detalle seguirían funcionando como ahora.
+3. **Acceso directo.** Enviar las rutas de proyecto a Express desde Vercel. Generar el HTML del caso con la última versión pública, un título, una descripción, una imagen para compartir y una URL canónica propios. Devolver 404 si el caso no está publicado.
+4. **Descubrimiento.** Generar `/sitemap.xml` desde los casos publicados. Verificar que cada enlace se abra sin JavaScript, que un borrador quede fuera del mapa y que la página permita volver a Proyectos o ir a Contacto.
+
+Empezaría con `/proyectos/nutri-panel` y `/proyectos/registro-bebe`. En el primero, mostrar el paso de la agenda al plan nutricional con datos ficticios. En el segundo, explicar cómo un registro sin conexión alimenta el diario y las estadísticas.
+
 ## Medir resultados
 
 Cada 28 días, compará impresiones, clics y porcentaje de clics en el [informe de rendimiento](https://support.google.com/webmasters/answer/7576553?hl=es). Separá las búsquedas por nombre de las relacionadas con análisis de sistemas, salud y .NET. Contrastá la tendencia con los clics de contacto del panel. Un clic no confirma una contratación.
