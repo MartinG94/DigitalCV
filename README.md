@@ -252,6 +252,8 @@ En **Proyectos**, podés indicar un video MP4 o WebM por tarjeta. Usá un enlace
 
 Al pasar el mouse se reproduce una vista previa silenciosa, salvo que el dispositivo indique movimiento reducido o ahorro de datos. Un clic o Enter abre el reproductor con controles. Escape lo cierra. Sin JavaScript, el enlace abre el archivo. Sin video, podés mostrar una captura ampliable o dos imágenes verticales de una app.
 
+Para que la tarjeta descargue menos datos, podés acompañar `mi-proyecto.mp4` con `mi-proyecto-preview.mp4` en `client/static/previews/`. Vite detecta el par al iniciar o compilar. En el panel guardá la ruta del original. La versión liviana se repite mientras el puntero está sobre la tarjeta y el reproductor ampliado usa el original.
+
 En **Formación**, podés enlazar el nombre de cada institución a su sitio oficial. El panel admite enlaces web y rutas como `/previews/app.png`. Para servir capturas desde este proyecto, agregá las imágenes a `client/static/previews/` y desplegá la aplicación antes de publicar las rutas en el panel.
 
 Todo archivo de `client/static/` es público desde el despliegue, incluso antes de publicar el borrador. Usá capturas de demostración y mantené los documentos originales fuera de esa carpeta.

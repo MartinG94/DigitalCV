@@ -601,6 +601,15 @@
   box-shadow: 0 4px 15px #070d2440;
 }
 .video-trigger video + .video-play { opacity: 0; }
+@container (max-width: 420px) {
+  .video-play {
+    left: 5cqw;
+    bottom: 3cqw;
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: .78rem;
+  }
+}
 .image-viewer video {
   display: block;
   width: min(94vw, 1440px);

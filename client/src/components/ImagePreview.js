@@ -3,12 +3,15 @@ import { Maximize2, Play, X } from 'lucide-react';
 import { isMediaUrl, isProjectVideo } from '../../../shared/media.mjs';
 import { h } from './ui.js';
 
+const compactVideos = new Map(import.meta.env?.VIDEO_PREVIEWS);
+
 export function ImagePreview({ title, sources, diploma = false, video }) {
   const dialog = React.useRef(null);
   const [active, setActive] = React.useState(null);
   const [failed, setFailed] = React.useState([]);
   const [hover, setHover] = React.useState(false);
   const canPlay = isProjectVideo(video) && !failed.includes(video);
+  const preview = compactVideos.get(video);
   const images = [...new Set(sources)].filter(src =>
     (isMediaUrl(src) || (diploma && typeof src === 'string' && src.startsWith('blob:'))) && !failed.includes(src)
   );
@@ -42,7 +45,8 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
       },
       poster && h('img', { src: poster, alt: label, loading: 'lazy', decoding: 'async', onError: () => fail(poster) }),
       canPlay && hover && !active && h('video', {
-        src, muted: true, autoPlay: true, playsInline: true, 'aria-hidden': true, tabIndex: -1,
+        src: preview || src, poster, loop: Boolean(preview), muted: true, autoPlay: true,
+        playsInline: true, 'aria-hidden': true, tabIndex: -1,
         onError: () => setHover(false), onEnded: () => setHover(false)
       }),
       canPlay
@@ -62,7 +66,7 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
     ),
     active && (canPlay
       ? h('video', {
-        src: active.src, controls: true, playsInline: true, autoPlay: true, 'aria-label': title,
+        src: active.src, poster: images[0], controls: true, playsInline: true, autoPlay: true, 'aria-label': title,
         onError: () => { dialog.current.close(); fail(video); }
       })
       : h('img', { src: active.src, alt: active.label })))

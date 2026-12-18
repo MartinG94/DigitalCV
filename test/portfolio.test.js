@@ -7,7 +7,7 @@ const { mountStack } = require('../client/src/scene/mountStack.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
 const { HeroSection, ProjectsSection, EducationSection, SkillsSection, AchievementsSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
-const { existsSync, readdirSync } = require('node:fs');
+const { existsSync, readdirSync, statSync } = require('node:fs');
 const path = require('node:path');
 
 test('el build solo incorpora las vistas públicas, sin copiar el directorio de CV privados', () => {
@@ -41,6 +41,21 @@ test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilus
   assert.match(pair, /src="\/previews\/dos.png"/);
   assert.equal(pair.match(/aria-haspopup="dialog"/g).length, 2);
   assert.doesNotMatch(render([{ name: 'Privado', image: '' }]), /<img|work-visual|<svg/);
+});
+
+test('cada video liviano tiene un original y el enlace público abre ese original', () => {
+  const dir = path.join(__dirname, '../client/dist/previews');
+  const previews = readdirSync(dir).filter(file => file.endsWith('-preview.mp4'));
+  assert.ok(previews.length > 0);
+  for (const preview of previews) {
+    const original = preview.replace(/-preview\.mp4$/, '.mp4');
+    const bytes = statSync(path.join(dir, preview)).size;
+    assert.ok(bytes > 0 && bytes < statSync(path.join(dir, original)).size, preview);
+    const project = { name: 'Demo', video: '/previews/' + original };
+    const html = renderToStaticMarkup(React.createElement(ProjectsSection, { projects: [project] }));
+    assert.ok(html.includes('href="' + project.video + '"'));
+    assert.ok(!html.includes(preview));
+  }
 });
 
 test('un video reemplaza las capturas, con portada liviana y enlace sin JavaScript', async () => {
