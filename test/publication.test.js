@@ -279,11 +279,12 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.deepEqual((await load()).content.education, [{ ...withDetails, studyPlan: upgraded }]);
   });
 
-  await t.test('el orden y los anchos de los proyectos solo cambian en la portada al publicar', async () => {
+  await t.test('el orden, los anchos y los casos de estudio solo cambian en la portada al publicar', async () => {
     const before = await load();
     const previous = (await (await get('/api/cv')).json()).projects;
     const projects = [
-      { name: 'Aplicación móvil', status: 'Demo', columns: 1, video: '/previews/app.mp4' },
+      { name: 'Aplicación móvil', status: 'Demo', columns: 1, video: '/previews/app.mp4',
+        caseStudy: { problem: 'Mala señal', solution: 'Registro sin conexión', result: 'Acceso local' } },
       { name: 'Sistema de gestión', status: 'En desarrollo', columns: 2 }
     ];
     for (const columns of [0, 3, 1.5, '2', false, null]) {
@@ -295,9 +296,11 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     const draft = await load();
     assert.deepEqual(draft.content.projects, projects);
     assert.deepEqual((await (await get('/api/cv')).json()).projects, previous);
+    assert.doesNotMatch(await (await get('/')).text(), /Registro sin conexión/);
     assert.equal((await publish(draft.revision)).status, 200);
     assert.deepEqual((await (await get('/api/cv')).json()).projects, projects);
     const html = await (await get('/')).text();
+    assert.match(html, /Cómo lo resolví · Aplicación móvil.*Registro sin conexión/s);
     assert.match(html, /<article class="work-item">.*?Aplicación móvil.*?<article class="work-item work-item-wide">.*?Sistema de gestión/s);
   });
 

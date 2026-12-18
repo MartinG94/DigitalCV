@@ -1139,6 +1139,12 @@ textarea.form-control {
   margin-bottom: 0;
 }
 
+.case-editor { margin-top: 20px; min-width: 0; }
+.case-enable { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; }
+.case-enable input { height: 18px; width: 18px; flex-shrink: 0; accent-color: var(--color-primary); }
+.case-editor .admin-form-grid { margin-top: 16px; }
+.case-editor > p { margin: 8px 0; }
+
 .project-layout {
   container-type: inline-size;
   margin: 6px 0 12px;

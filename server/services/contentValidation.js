@@ -67,7 +67,14 @@ async function validateResource(resource, payload) {
   if (Array.isArray(payload)) {
     const { mediaErrors } = await import('../../shared/media.mjs');
     const { columnOptions } = await import('../../shared/projectLayout.mjs');
+    const { caseErrors } = await import('../../shared/caseStudy.mjs');
     payload.forEach((item, index) => {
+      if (resource === 'projects') {
+        for (const [key, error] of Object.entries(caseErrors(item?.caseStudy))) {
+          const field = key === 'caseStudy' ? '' : '.' + key;
+          requiredErrors.push(`projects[${index}].caseStudy${field} · ${error}`);
+        }
+      }
       if (resource === 'projects' && item?.columns !== undefined && !columnOptions.includes(item.columns)) {
         requiredErrors.push(`projects[${index}].columns debe ser 1 o 2.`);
       }

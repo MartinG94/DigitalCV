@@ -8,11 +8,13 @@ El objetivo es que una persona que busca un analista de sistemas con experiencia
 2. Revisá el título y la descripción en el código fuente. Se editan en **Configuración** mediante el título del sitio y el subtítulo de portada. El [perfil estructurado](https://developers.google.com/search/docs/appearance/structured-data/profile-page?hl=es) debe coincidir con el perfil visible.
 3. Conservá la etiqueta de verificación en `client/src/entry-server.jsx` y el archivo de Google de `client/static/`. La propiedad en Search Console usa el prefijo completo con HTTPS. Revisá el [mapa del sitio](https://martinguillen.vercel.app/sitemap.xml) y usá la [inspección de URLs](https://support.google.com/webmasters/answer/9012289?hl=es) para comprobar la indexación y la URL canónica elegida. El mapa incluye una sola página porque las secciones son enlaces internos.
 
+## Experiencia y proyectos de salud
+
+La portada enlaza al empleo actual y muestra la experiencia antes de los proyectos. Nutri-PANEL y Registro Bebé encabezan la selección. En **Cómo lo resolví**, comprobá que los casos expliquen la necesidad, la decisión y un resultado verificable. El texto se incluye en el HTML de la portada y se puede desplegar sin JavaScript.
+
 ## Próximas mejoras de contenido
 
-- **Destacar salud en Proyectos.** Mostrar primero Registro Bebé y Nutri-PANEL. En cada ficha, explicar qué tarea necesitaba resolver la persona usuaria y qué decisión de diseño tomó el desarrollador.
 - **Dar una página propia a Registro Bebé.** Por ejemplo, `/proyectos/registro-bebe` podría mostrar cómo se pasa de un registro sin conexión al informe para la consulta pediátrica. Usar datos ficticios, una captura, una decisión técnica y una prueba reproducible. Cuando exista, enlazarla desde la portada y añadirla al mapa.
-- **Mostrar el análisis funcional.** Explicar un flujo de Nutri-PANEL desde el turno hasta el seguimiento nutricional. Describir una regla del negocio y su criterio de aceptación, sin exponer clientes, enlaces privados ni datos clínicos.
 - **Facilitar el contacto.** Cerrar cada caso con un enlace a contacto que conserve el contexto del proyecto.
 
 ## Propuesta de páginas individuales

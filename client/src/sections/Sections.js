@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, Award, Download, Mail, MapPin } from 'lucide-react';
+import { ArrowDown, ArrowDownRight, ArrowUpRight, Award, BriefcaseBusiness, Download, Mail, MapPin } from 'lucide-react';
 import { h, SkillBadge } from '../components/ui.js';
 import { ExperienceCard, EducationCard, ProjectCard, AchievementCard } from '../components/Cards.js';
 import { trackEvent } from '../services/trackingService.js';
@@ -14,13 +14,20 @@ function socialLinks(contact) {
   });
 }
 
-export function HeroSection({ profile, settings, hasProjects, children }) {
+export function HeroSection({ profile, settings, currentJob, hasProjects, children }) {
   const { contact } = profile;
   const canContact = contact.email || contact.linkedin || contact.github || contact.cvPdf;
   return h('section', { id: 'inicio', className: 'intro' },
     h('div', { className: 'wrap intro-layout' },
       h('div', { className: 'intro-copy' },
         settings.availability && h('p', { className: 'availability' }, settings.availability),
+        currentJob && h('a', {
+          className: 'current-job', href: '#experiencia',
+          onClick: () => trackEvent({ type: 'click', target: 'nav', section: 'experiencia', label: 'Empleo actual' })
+        },
+        h(BriefcaseBusiness, { size: 17, 'aria-hidden': true }),
+        h('span', null, currentJob.position, ' en ', h('strong', null, currentJob.company)),
+        h(ArrowDownRight, { size: 17, 'aria-hidden': true })),
         h('h1', null, profile.name, h('span', { 'aria-hidden': true }, '.')),
         h('p', { className: 'specialty' }, profile.role),
         profile.headline && h('p', { className: 'intro-text' }, profile.headline),
@@ -66,10 +73,10 @@ export function AboutSection({ profile }) {
   );
 }
 
-export function ExperienceSection({ experience }) {
+export function ExperienceSection({ experience, currentJob }) {
   return h(Section, { id: 'experiencia', title: 'Experiencia' },
     h('div', { className: 'career-list' },
-      ...experience.map((item, index) => h(ExperienceCard, { key: index, item })))
+      ...experience.map((item, index) => h(ExperienceCard, { key: index, item, current: item === currentJob })))
   );
 }
 

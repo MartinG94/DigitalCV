@@ -48,7 +48,8 @@ test('la portada entrega la misma versión pública al navegador y al buscador',
     projects: [{ name: 'Proyecto de prueba', status: 'Demo' }],
     education: [{ institution: 'Facultad', degree: 'Sistemas', details: 'Detalle reservado',
       studyPlan: { totalSubjects: 40, approvedSubjects: [{ name: 'Materia privada' }] } }],
-    experience: [], skills: [], achievements: []
+    experience: [{ company: 'Centro de ejemplo', position: 'Programador', period: 'May 2023 – Actualidad' }],
+    skills: [], achievements: []
   });
   const certificateId = await stageDraftCertificate(1, samplePdf());
   const course = { title: 'Curso terminado', certificateId };
@@ -85,6 +86,9 @@ test('la portada entrega la misma versión pública al navegador y al buscador',
     assert.doesNotMatch(html, /Borrador reservado|Detalle reservado|Materia privada|studyPlan|<script>texto|noindex/);
     const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
     assert.match(main, /<h1>Nombre de prueba/);
+    assert.match(main, /class="current-job" href="#experiencia".*Centro de ejemplo/s);
+    assert.match(main, /id="inicio".*id="experiencia".*id="proyectos"/s);
+    assert.match(html, /<nav[^>]*>.*href="#experiencia".*href="#proyectos".*<\/nav>/s);
     assert.match(main, /<h3>Proyecto de prueba<\/h3>/);
     assert.match(main, /<h3>Curso terminado<\/h3>/);
     assert.ok(main.includes('src="' + preview + '"'));

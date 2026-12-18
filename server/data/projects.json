@@ -6,7 +6,15 @@
     "githubUrl": "https://github.com/MartinG94/DigitalCV",
     "demoUrl": "",
     "status": "En desarrollo",
-    "image": ""
+    "image": "",
+    "caseStudy": {
+      "problem": "Necesitaba actualizar el portfolio sin exponer cambios a medio terminar.",
+      "analysis": "Guardar una edición y hacerla pública son dos decisiones distintas.",
+      "solution": "Separé el borrador de la versión pública y reutilicé la portada para previsualizar el contenido.",
+      "flow": ["Borrador", "Vista previa", "Publicación"],
+      "result": "Puedo revisar varias secciones y publicarlas juntas.",
+      "validation": "Las pruebas verifican que la API pública mantenga la versión anterior hasta publicar."
+    }
   },
   {
     "name": "Sistema de gestión web",

@@ -246,6 +246,14 @@ En **Proyectos → Orden y tamaño**, usá las flechas para mover cada tarjeta y
 
 Guardá el borrador y revisá la vista previa antes de publicar. El orden se guarda en la lista de proyectos. Cada ficha tiene un campo opcional `columns` de valor numérico 1 o 2. En publicaciones antiguas, el primer proyecto conserva las dos columnas y los demás una. El editor conserva esos anchos al reordenar.
 
+### Experiencia actual y casos de estudio
+
+La portada enlaza al primer empleo cuyo período termina en «Actualidad», «Presente», «Hoy» o «Present». Destaca ese puesto en **Experiencia**, justo antes de los proyectos.
+
+En **Proyectos → Caso de estudio**, activá **Incluir «Cómo lo resolví»**. Completá problema, solución y resultado. El análisis y la validación son opcionales. Cada texto admite 500 caracteres. Para mostrar un diagrama, escribí tres pasos de hasta 36 caracteres cada uno, uno por línea. Usá datos ficticios al describir aplicaciones privadas.
+
+El objeto opcional `caseStudy` acompaña a cada ficha al reordenarla. Revisá las tres pestañas en la vista previa antes de publicar. Sin JavaScript, el caso completo se puede desplegar en la misma tarjeta.
+
 ### Videos, capturas de proyectos y enlaces de formación
 
 En **Proyectos**, podés indicar un video MP4 o WebM por tarjeta. Usá un enlace directo como `/previews/mi-proyecto.mp4` y una imagen de portada en formato 16:9. Para una demo breve, elegí un recorrido de 12 a 18 segundos con datos ficticios y textos legibles sin sonido. Subí los archivos a `client/static/previews/` y desplegá el código antes de guardar las rutas en el panel.

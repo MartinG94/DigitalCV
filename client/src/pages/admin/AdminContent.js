@@ -10,18 +10,21 @@ import { resourceLabels, formatDate } from '../../components/admin/PublishButton
 import { StudyPlanEditor, emptyStudyPlan } from '../../components/admin/StudyPlanEditor.jsx';
 import { analyzeStudyPlan } from '../../../../shared/studyPlan.mjs';
 import { mediaErrors } from '../../../../shared/media.mjs';
+import { caseErrors, caseFields, caseTextLimit, stepLimit } from '../../../../shared/caseStudy.mjs';
 
 const resourceHelp = {
   profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
   experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
   education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
   skills: 'Categorías de habilidades y herramientas.',
-  projects: 'Ordená las tarjetas y elegí su ancho en escritorio. En celulares se apilan en el mismo orden.',
+  projects: 'Ordená las tarjetas, elegí el ancho en escritorio y agregá un caso de estudio a cada proyecto. En celulares se conserva el orden.',
   achievements: 'Certificaciones, logros e hitos verificables.',
   settings: 'Textos generales, contacto y disponibilidad del sitio.'
 };
 
 const fieldLabels = {
+  ...caseFields,
+  flow: 'Recorrido de la solución',
   name: 'Nombre',
   role: 'Rol profesional',
   location: 'Ubicación',
@@ -61,6 +64,12 @@ const fieldLabels = {
 };
 
 const fieldHelp = {
+  problem: '¿Qué necesitaba resolver la persona que usa el sistema?',
+  analysis: 'Opcional. ¿Qué descubriste al analizar el problema?',
+  solution: 'Explicá la decisión que tomaste y cómo la implementaste.',
+  flow: `Opcional. Escribí tres pasos, uno por línea, de hasta ${stepLimit} caracteres. Por ejemplo, turno, consulta y seguimiento.`,
+  result: 'Describí el cambio concreto. Usá cifras solo si las verificaste.',
+  validation: 'Opcional. ¿Cómo se puede comprobar el resultado?',
   primaryTechnologies: 'Una tecnología por línea. Se incluyen en Habilidades si no figuran en otra categoría.',
   responsibilities: 'Una responsabilidad por línea. Evita frases demasiado largas.',
   technologies: 'Una tecnología por línea.',
@@ -174,6 +183,11 @@ function validateResource(resource, payload) {
   if (Array.isArray(payload)) {
     payload.forEach((item, index) => {
       if (isEmptyObject(item)) return;
+      if (resource === 'projects') {
+        for (const [field, error] of Object.entries(caseErrors(item.caseStudy))) {
+          errors[`${index}.caseStudy.${field}`] = error;
+        }
+      }
       for (const [field, error] of Object.entries(mediaErrors(resource, item))) {
         errors[`${index}.${field}`] = error;
       }
@@ -233,11 +247,12 @@ function FormField({ fieldKey, value, onChange, error, path }) {
     'label',
     { className: `form-label${error ? ' has-error' : ''}`, htmlFor: inputId },
     h('span', null, label),
-    isLongField(fieldKey, value)
+    isLongField(fieldKey, value) || Object.hasOwn(caseFields, fieldKey)
       ? h('textarea', {
         id: inputId,
         className: 'form-control',
         rows: 4,
+        maxLength: Object.hasOwn(caseFields, fieldKey) ? caseTextLimit : undefined,
         value: value || '',
         'aria-describedby': describedBy,
         'aria-invalid': Boolean(error),
@@ -295,6 +310,36 @@ function ObjectEditor({ value, onChange, errors = {}, pathPrefix = '', hidden = 
   );
 }
 
+const emptyCase = { problem: '', analysis: '', solution: '', flow: [], result: '', validation: '' };
+
+function CaseEditor({ item, index, errors, onChange }) {
+  const study = item.caseStudy;
+  function toggle(enabled) {
+    const next = { ...item };
+    if (enabled) {
+      next.caseStudy = clone(emptyCase);
+    } else {
+      if (!isEmptyObject(study) && !window.confirm('¿Quitar el caso de estudio de esta ficha? El cambio se aplicará al guardar el borrador.')) return;
+      delete next.caseStudy;
+    }
+    onChange(next);
+  }
+  return h('fieldset', { className: 'admin-fieldset case-editor' },
+    h('legend', null, 'Caso de estudio'),
+    h('label', { className: 'case-enable' },
+      h('input', { type: 'checkbox', checked: Boolean(study), onChange: event => toggle(event.target.checked) }),
+      'Incluir «Cómo lo resolví» en la tarjeta'
+    ),
+    study && h('p', { className: 'field-help' },
+      `Cada texto admite hasta ${caseTextLimit} caracteres. Omití nombres de clientes, datos personales y enlaces internos.`),
+    study && h(ObjectEditor, {
+      value: { ...emptyCase, ...study },
+      pathPrefix: `${index}.caseStudy`, errors,
+      onChange: caseStudy => onChange({ ...item, caseStudy })
+    })
+  );
+}
+
 function ArrayEditor({ resource, value, errors, onChange }) {
   const items = ensureArray(value);
   const education = resource === 'education';
@@ -348,9 +393,12 @@ function ArrayEditor({ resource, value, errors, onChange }) {
             value: education || resource === 'projects' ? { ...templates[resource], ...item } : item,
             errors,
             hidden: [`${index}.studyPlan`, `${index}.certificateId`, `${index}.certificateFile`,
-              resource === 'projects' && `${index}.columns`],
+              resource === 'projects' && `${index}.columns`, resource === 'projects' && `${index}.caseStudy`],
             pathPrefix: String(index),
             onChange: (updated) => updateItem(index, updated)
+          }),
+          resource === 'projects' && h(CaseEditor, {
+            item, index, errors, onChange: updated => updateItem(index, updated)
           }),
           resource === 'achievements' && h(PdfUpload, {
             certificate: true, saved: item.certificateId, file: item.certificateFile,

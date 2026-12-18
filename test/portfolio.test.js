@@ -32,6 +32,40 @@ test('el ancho acompaña a cada proyecto al reordenar incluso las fichas anterio
   assert.doesNotMatch(render([two, three]), /work-item-wide/);
 });
 
+test('los casos se leen sin JavaScript y conservan los enlaces y el video de la tarjeta', () => {
+  const project = { name: 'Agenda', status: 'Demo', video: '/agenda.mp4', githubUrl: 'https://github.com/example' };
+  const render = item => renderToStaticMarkup(React.createElement(ProjectsSection, { projects: [item] }));
+  assert.doesNotMatch(render(project), /Cómo lo resolví|case-dialog/);
+  const caseStudy = {
+    problem: 'Problema de ejemplo', analysis: 'Análisis del circuito',
+    solution: 'Integración <segura>', flow: ['Entrada', 'Registro', 'Salida'],
+    result: 'Resultado de ejemplo', validation: 'Prueba de integración'
+  };
+  const html = render({ ...project, caseStudy });
+  assert.match(html, /<details[^>]*><summary[^>]*aria-label="Cómo lo resolví · Agenda"/);
+  assert.match(html, /Problema de ejemplo.*Análisis del circuito.*Integración &lt;segura&gt;.*Entrada.*Registro.*Salida.*Resultado de ejemplo.*Prueba de integración/s);
+  assert.match(html, /href="\/agenda.mp4"/);
+  assert.match(html, /href="https:\/\/github.com\/example"/);
+  assert.doesNotMatch(render({ ...project, caseStudy: { ...caseStudy, result: ' ' } }), /Cómo lo resolví/);
+});
+
+test('el panel y el servidor validan los textos y los tres pasos opcionales del caso', async () => {
+  const { caseErrors, caseTextLimit, stepLimit } = await import('../shared/caseStudy.mjs');
+  const minimal = { problem: 'Problema', solution: 'Solución', result: 'Resultado' };
+  const save = caseStudy => validateChanges({ projects: [{ name: 'App', status: 'Demo', caseStudy }] }, ['projects']);
+  for (const study of [undefined, minimal, { ...minimal, flow: [] }]) {
+    assert.deepEqual(caseErrors(study), {});
+    await save(study);
+  }
+  for (const study of [null, [], 'texto', {}, { ...minimal, result: ' ' }, { ...minimal, analysis: 4 },
+    { ...minimal, solution: 'x'.repeat(caseTextLimit + 1) }, { ...minimal, extra: 'oculto' },
+    ...['flujo', ['A', 'B'], ['A', '', 'C'], ['A', 'B', 'x'.repeat(stepLimit + 1)]].map(flow => ({ ...minimal, flow }))
+  ]) {
+    assert.ok(Object.keys(caseErrors(study)).length);
+    await assert.rejects(save(study), error => error.status === 400 && error.errors[0].includes('projects[0].caseStudy'));
+  }
+});
+
 test('las capturas se pueden ampliar y las fichas sin imágenes no muestran ilustraciones', () => {
   const project = { name: 'App', image: '/previews/uno.png', secondaryImage: '/previews/dos.png' };
   const render = projects => renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));

@@ -5,11 +5,10 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { trackEvent } from '../services/trackingService.js';
 
-const links = [
-  ['inicio', 'Inicio'], ['proyectos', 'Proyectos'], ['sobre-mi', 'Sobre mí'],
-  ['experiencia', 'Experiencia'], ['formacion', 'Formación'], ['habilidades', 'Habilidades'],
-  ['logros', 'Logros'], ['contacto', 'Contacto']
-];
+const labels = {
+  inicio: 'Inicio', experiencia: 'Experiencia', proyectos: 'Proyectos', 'sobre-mi': 'Sobre mí',
+  formacion: 'Formación', habilidades: 'Habilidades', logros: 'Logros', contacto: 'Contacto'
+};
 
 export function Header({ profile, preview, sections }) {
   const auth = useAuth();
@@ -76,9 +75,9 @@ export function Header({ profile, preview, sections }) {
         'aria-controls': 'site-nav', 'aria-label': open ? 'Cerrar menú' : 'Abrir menú', onClick: () => setOpen(!open)
       }, h(open ? X : Menu, { size: 23 })),
       h('nav', { id: 'site-nav', className: open ? 'site-nav is-open' : 'site-nav', 'aria-label': 'Navegación principal' },
-        ...links.filter(([id]) => sections.includes(id) && !(contact && id === 'contacto')).map(([id, label]) =>
+        ...sections.filter(id => !(contact && id === 'contacto')).map(id =>
           h('a', { key: id, href: `#${id}`, 'aria-current': active === id ? 'location' : undefined,
-            onClick: () => navigate(id, label) }, label)
+            onClick: () => navigate(id, labels[id]) }, labels[id])
         )
       ),
       h('div', { className: 'site-tools' },

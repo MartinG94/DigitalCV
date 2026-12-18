@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { ImagePreview } from './ImagePreview.js';
+import { CaseStudy } from './CaseStudy.js';
 import { isMediaUrl } from '../../../shared/media.mjs';
 import { h, SkillBadge } from './ui.js';
 import { trackEvent } from '../services/trackingService.js';
@@ -15,8 +16,8 @@ function Tags({ items }) {
   return list.length > 0 && h('div', { className: 'tag-list' }, ...list.map((skill, i) => h(SkillBadge, { key: i, skill })));
 }
 
-export function ExperienceCard({ item }) {
-  return h('article', { className: 'job' },
+export function ExperienceCard({ item, current }) {
+  return h('article', { className: current ? 'job job-current' : 'job' },
     h('div', { className: 'job-period' }, item.period),
     h('div', null,
       h('h3', null, item.position),
@@ -83,13 +84,16 @@ export function ProjectCard({ project, columns }) {
       h('h3', null, project.name),
       project.description && h('p', null, project.description),
       h(Tags, { items: project.technologies }),
-      links.length > 0 && h('div', { className: 'work-links' }, ...links.map(([href, label, target]) =>
-        h('a', {
-          key: target, href, className: 'social-link', target: '_blank', rel: 'noopener noreferrer',
-          'aria-label': `${label} · ${project.name}`,
-          onClick: () => trackEvent({ type: 'click', target, label: `project:${project.name}` })
-        }, label, h(ArrowUpRight, { size: 17 }))
-      ))
+      (project.caseStudy || links.length > 0) && h('div', { className: 'work-links' },
+        project.caseStudy && h(CaseStudy, { name: project.name, study: project.caseStudy }),
+        ...links.map(([href, label, target]) =>
+          h('a', {
+            key: target, href, className: 'social-link', target: '_blank', rel: 'noopener noreferrer',
+            'aria-label': `${label} · ${project.name}`,
+            onClick: () => trackEvent({ type: 'click', target, label: `project:${project.name}` })
+          }, label, h(ArrowUpRight, { size: 17 }))
+        )
+      )
     )
   );
 }

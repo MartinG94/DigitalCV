@@ -48,15 +48,16 @@ export function Home({ data, preview = false, certificates }) {
 
   const projects = ensureArray(data?.projects);
   const experience = ensureArray(data?.experience);
+  const currentJob = experience.find(item => /\b(actualidad|presente|hoy|present)\s*$/i.test(item.period));
   const education = ensureArray(data?.education);
   const achievements = ensureArray(data?.achievements);
   const skills = ensureArray(data?.skills);
   const contact = publicProfile.contact;
   const sections = {
-    inicio: h(HeroSection, { profile: publicProfile, settings, hasProjects: projects.length > 0 }, h(StackIllustration)),
-    proyectos: projects.length > 0 && h(ProjectsSection, { projects, profile: publicProfile }),
+    inicio: h(HeroSection, { profile: publicProfile, settings, currentJob, hasProjects: projects.length > 0 }, h(StackIllustration)),
+    experiencia: experience.length > 0 && h(ExperienceSection, { experience, currentJob }),
+    proyectos: projects.length > 0 && h(ProjectsSection, { projects }),
     'sobre-mi': publicProfile.summary && h(AboutSection, { profile: publicProfile }),
-    experiencia: experience.length > 0 && h(ExperienceSection, { experience }),
     formacion: education.length > 0 && h(EducationSection, { education }),
     habilidades: (skills.length > 0 || profile.primaryTechnologies?.length > 0) &&
       h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies) }),
