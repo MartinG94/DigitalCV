@@ -146,6 +146,7 @@
   min-height: calc(var(--header) - 1px);
   justify-content: space-between;
   gap: 22px;
+  white-space: nowrap;
 }
 
 .portfolio .wordmark {
@@ -161,7 +162,8 @@
 }
 
 .site-nav {
-  gap: clamp(16px, 1.9vw, 32px);
+  /* La cabecera deja de crecer a los 1184 px, también con el acceso al panel. */
+  gap: clamp(16px, 1.9vw, 26px);
 }
 
 .site-nav a {
