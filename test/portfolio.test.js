@@ -8,6 +8,7 @@ const { revealTheme } = require('../client/src/context/revealTheme.js');
 const { architectures } = require('../client/src/scene/architectures.js');
 const { posterLayer, posterUrl, textureUrl } = require('../client/src/scene/plateArt.js');
 const { revealContent } = require('../client/src/sections/revealContent.js');
+const { skillCatalog, skillKey, matchesSkill } = require('../client/src/components/skillLinks.js');
 const { HeroSection, ProjectsSection, EducationSection, SkillsSection, AchievementsSection, ContactSection } = require('../client/src/sections/Sections.js');
 const { validateChanges } = require('../server/services/contentValidation');
 const { existsSync, readdirSync, statSync } = require('node:fs');
@@ -132,6 +133,60 @@ test('las habilidades conservan su nombre y comparten íconos accesibles con los
   const project = renderToStaticMarkup(React.createElement(ProjectsSection, { projects }));
   assert.ok(project.includes(icons[0][1] + 'MySQL'));
   assert.ok(project.includes(icons[1][1] + 'React.js'));
+});
+
+test('las etiquetas vinculan habilidades sin duplicar fichas ni deducir usos de los textos', () => {
+  const catalog = skillCatalog({
+    skills: [{ category: 'Web', items: ['React', 'SQL', 'C#', 'Turso / libSQL'] }],
+    primary: ['ReactJS', 'CSharp', 'Angular'],
+    projects: [
+      { name: 'Uno', technologies: ['react.js', 'React', 'Turso'], description: 'Un texto sobre SQL.' },
+      { name: 'Dos', technologies: ['React Native', 'MySql', 'PL/SQL', 'AngularJS'] }
+    ],
+    experience: [{ company: 'Taller', technologies: ['React', 'libSQL'],
+      responsibilities: ['Otra tarea.', 'Armé la vista en React.'] }]
+  });
+  const react = catalog.get('react');
+  assert.deepEqual(react.uses.map(use => use.id), ['experiencia-1', 'proyecto-1']);
+  assert.equal(react.uses[0].text, 'Armé la vista en React.');
+  assert.equal(react.related.get(catalog.get('turso')), 2);
+  assert.equal(react.related.size, 1);
+  assert.equal(catalog.get('turso').name, 'Turso / libSQL');
+  assert.equal(catalog.get('sql').uses.length, 0);
+  assert.equal(catalog.get('angular').uses.length, 0);
+  assert.equal(catalog.get('mysql').category, 'Otras tecnologías');
+  assert.equal(catalog.get('c#').name, 'C#');
+  assert.notEqual(skillKey('C++'), skillKey('C#'));
+  assert.notEqual(skillKey('GitHub'), skillKey('GitHub Actions'));
+});
+
+test('el buscador combina variantes de nombre con una categoría y permite limpiar los filtros', () => {
+  const [item, other] = skillCatalog({
+    skills: [{ category: 'Datos', items: ['Optimización de consultas', 'PostgreSQL'] }]
+  }).values();
+  assert.ok(matchesSkill(item, 'optimizacion', 'Datos'));
+  assert.ok(matchesSkill(item, '', ''));
+  assert.ok(matchesSkill(other, 'postgres', 'Datos'));
+  assert.ok(!matchesSkill(item, 'consultas', 'Web'));
+  assert.ok(!matchesSkill(other, 'Oracle', ''));
+});
+
+test('el modo clásico conserva la lista original y el interactivo incluye enlaces sin JavaScript', () => {
+  const props = {
+    skills: [{ category: 'Web', items: ['React', 'Angular'] }], primary: ['JavaScript'],
+    projects: [{ name: 'Sitio', technologies: ['React.js', 'Vite'] }],
+    experience: [{ company: 'Estudio', technologies: ['React'] }]
+  };
+  const render = interactive => renderToStaticMarkup(React.createElement(SkillsSection, { ...props, interactive }));
+  assert.equal(render(false), render(undefined));
+  assert.match(render(false), /class="toolkit".*React.*Angular.*JavaScript/s);
+  assert.doesNotMatch(render(false), /skill-explorer|<dialog|<summary|Vite|<input/);
+  const html = render(true);
+  assert.match(html, /<summary[^>]*aria-label="React · 1 proyecto · 1 experiencia"/);
+  assert.match(html, /href="#experiencia-1">Estudio/);
+  assert.match(html, /href="#proyecto-1">Sitio/);
+  assert.match(html, /Vite · 1 proyecto/);
+  assert.doesNotMatch(html, /aria-label="Angular ·/);
 });
 
 test('cada diploma usa su ruta pública o el archivo privado de la vista previa', () => {

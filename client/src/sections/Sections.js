@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowDownRight, ArrowUpRight, Award, BriefcaseBusiness, Download, Mail, MapPin } from 'lucide-react';
 import { h, SkillBadge } from '../components/ui.js';
+import { SkillExplorer } from '../components/SkillExplorer.js';
+import { cardId } from '../components/skillLinks.js';
 import { ExperienceCard, EducationCard, ProjectCard, AchievementCard } from '../components/Cards.js';
 import { trackEvent } from '../services/trackingService.js';
 import { projectColumns } from '../../../shared/projectLayout.mjs';
@@ -62,7 +64,7 @@ export function ProjectsSection({ projects }) {
   return h(Section, { id: 'proyectos', title: 'Proyectos' },
     h('div', { className: 'work-grid' },
       ...projects.map((project, index) => h(ProjectCard, {
-        key: index, project, columns: projectColumns(project, index)
+        key: index, id: cardId('proyecto', index), project, columns: projectColumns(project, index)
       })))
   );
 }
@@ -76,7 +78,9 @@ export function AboutSection({ profile }) {
 export function ExperienceSection({ experience, currentJob }) {
   return h(Section, { id: 'experiencia', title: 'Experiencia' },
     h('div', { className: 'career-list' },
-      ...experience.map((item, index) => h(ExperienceCard, { key: index, item, current: item === currentJob })))
+      ...experience.map((item, index) => h(ExperienceCard, {
+        key: index, id: cardId('experiencia', index), item, current: item === currentJob
+      })))
   );
 }
 
@@ -87,7 +91,11 @@ export function EducationSection({ education }) {
   );
 }
 
-export function SkillsSection({ skills, primary }) {
+export function SkillsSection(props) {
+  if (props.interactive) {
+    return h(Section, { id: 'habilidades', title: 'Habilidades técnicas' }, h(SkillExplorer, props));
+  }
+  const { skills, primary } = props;
   const listed = new Set(skills.flatMap(group => group.items || []).map(name => String(name).toLowerCase()));
   const extra = primary.filter(name => !listed.has(String(name).toLowerCase()));
   const groups = extra.length ? [...skills, { category: skills.length ? 'Otras tecnologías' : 'Tecnologías', items: extra }] : skills;

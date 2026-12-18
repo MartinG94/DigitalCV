@@ -42,6 +42,7 @@ export function Home({ data, preview = false, certificates }) {
   const education = ensureArray(data?.education);
   const achievements = ensureArray(data?.achievements);
   const skills = ensureArray(data?.skills);
+  const interactive = settings.interactiveSkills === true;
   const contact = publicProfile.contact;
   const sections = {
     inicio: h(HeroSection, { profile: publicProfile, settings, currentJob, hasProjects: projects.length > 0 }, h(StackIllustration)),
@@ -49,8 +50,9 @@ export function Home({ data, preview = false, certificates }) {
     proyectos: projects.length > 0 && h(ProjectsSection, { projects }),
     'sobre-mi': publicProfile.summary && h(AboutSection, { profile: publicProfile }),
     formacion: education.length > 0 && h(EducationSection, { education }),
-    habilidades: (skills.length > 0 || profile.primaryTechnologies?.length > 0) &&
-      h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies) }),
+    habilidades: (skills.length > 0 || profile.primaryTechnologies?.length > 0 ||
+      (interactive && [...experience, ...projects].some(item => item.technologies?.length))) &&
+      h(SkillsSection, { skills, primary: ensureArray(profile.primaryTechnologies), projects, experience, interactive }),
     logros: achievements.length > 0 && h(AchievementsSection, { achievements, certificates }),
     contacto: [contact.email, contact.github, contact.linkedin, contact.cvPdf].some(Boolean) &&
       h(ContactSection, { profile: publicProfile })

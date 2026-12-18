@@ -82,7 +82,7 @@ Martín eligió Vercel para el sitio y Turso para toda la persistencia. El [proc
 | 2 | Casos de estudio interactivos | Implementada |
 | 3 | Arquitecturas seleccionables en Three.js | Implementada |
 | 4 | [Generación del CV breve en PDF](../README.md#cv-en-pdf) | Implementada |
-| 5 | Habilidades interactivas | Pendiente |
+| 5 | [Habilidades interactivas](../README.md#habilidades-interactivas) | Implementada |
 | 6 | Dashboard avanzado | Pendiente |
 | 7 | Laboratorio tecnológico | Pendiente |
 | 8 | Internacionalización y SEO | Pendiente |

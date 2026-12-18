@@ -18,7 +18,7 @@ const resourceHelp = {
   profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
   experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
   education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
-  skills: 'Categorías de habilidades y herramientas.',
+  skills: 'Agrupá las habilidades por categoría. Para vincular una habilidad, agregala en Tecnologías de cada proyecto o experiencia donde la usaste.',
   projects: 'Ordená las tarjetas, elegí el ancho en escritorio y agregá un caso de estudio a cada proyecto. En celulares se conserva el orden.',
   achievements: 'Certificaciones, logros e hitos verificables.',
   settings: 'Descarga del CV, presentación, contacto y disponibilidad del sitio.'
@@ -74,7 +74,7 @@ const fieldHelp = {
   validation: 'Opcional. ¿Cómo se puede comprobar el resultado?',
   primaryTechnologies: 'Una tecnología por línea. Se incluyen en Habilidades si no figuran en otra categoría.',
   responsibilities: 'Una responsabilidad por línea. Evita frases demasiado largas.',
-  technologies: 'Una tecnología por línea.',
+  technologies: 'Una tecnología por línea. Usá el mismo nombre que en Habilidades para vincular esta ficha.',
   items: 'Un item por línea.',
   githubUrl: 'Usa una URL completa, por ejemplo https://github.com/usuario/proyecto.',
   demoUrl: 'Usa una URL completa si el proyecto tiene demo publica.',
@@ -461,7 +461,7 @@ function ResourceEditor({ resource, data, errors, onChange }) {
   if (Array.isArray(value)) return h(ArrayEditor, { resource, value, errors, onChange });
   // Home da prioridad a Configuración. Ocultamos los valores de respaldo que esta reemplaza.
   const settings = data.settings || {};
-  const hidden = resource === 'settings' ? ['cvExport'] : resource === 'profile' ? [
+  const hidden = resource === 'settings' ? ['cvExport', 'interactiveSkills'] : resource === 'profile' ? [
     settings.heroSubtitle && 'headline',
     settings.aboutText && 'summary',
     ...['email', 'linkedin', 'github'].filter(key => settings[key]).map(key => `contact.${key}`)

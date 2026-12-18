@@ -60,7 +60,7 @@ export function AdminPreview() {
 
   const back = () => {
     const state = origin.current;
-    const route = ['/admin/content', '/admin/settings', '/admin/projects'].includes(state?.from)
+    const route = ['/admin', '/admin/content', '/admin/settings', '/admin/projects'].includes(state?.from)
       ? state.from : '/admin/content';
     navigate(route, { replace: true, state: { section: state?.section } });
   };
@@ -80,7 +80,9 @@ export function AdminPreview() {
   return (
     <div className="preview-page">
       <div className="preview-bar">
-        <button type="button" className="btn btn-outline" onClick={back}>Volver al editor</button>
+        <button type="button" className="btn btn-outline" onClick={back}>
+          {origin.current?.from === '/admin' ? 'Volver al resumen' : 'Volver al editor'}
+        </button>
         <div role="status">
           <strong>{published ? 'CV publicado' : 'Vista previa privada'}
             {pdfUrl && <> · <a href={pdfUrl} target="_blank" rel="noopener noreferrer">Ver PDF</a></>}

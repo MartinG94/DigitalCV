@@ -244,6 +244,14 @@ El dashboard usa React Router real:
 
 En **Contenido → Logros** podés adjuntar, reemplazar o quitar un diploma en PDF de hasta 2,5 MiB por logro. Revisalo con **Ver diploma (PDF)** en la vista previa. Al publicar, cualquier visitante podrá abrir el documento completo. Los diplomas se guardan en Turso y son independientes de la descarga del CV.
 
+### Habilidades interactivas
+
+El interruptor **Habilidades interactivas** en **Resumen** guarda la elección en el borrador. Usá **Ver habilidades** para revisar la vista previa y **Publicar cambios** para actualizar la portada. Con el interruptor apagado, o si falta `settings.interactiveSkills`, se conserva la lista original por categorías e íconos. Los vínculos se mantienen.
+
+En **Contenido → Proyectos** o **Experiencia**, cargá en **Tecnologías** un nombre por línea. Usá los nombres de **Habilidades**. Al publicar, cada etiqueta vincula la ficha con su habilidad. El [catálogo](client/src/components/skillLinks.js) agrupa variantes como React y React.js. Los textos aportan ejemplos y solo se consultan en fichas ya vinculadas.
+
+La portada destaca hasta ocho habilidades con ejemplos, priorizando las tecnologías principales del perfil. El buscador y el filtro consultan todo el catálogo. Las habilidades sin fichas se muestran sin enlace. Para quitar una asociación, borrá la etiqueta de la ficha y revisá la vista previa antes de publicar.
+
 ### CV en PDF
 
 En **Configuración → Descarga del CV** elegí una opción y guardá el borrador.

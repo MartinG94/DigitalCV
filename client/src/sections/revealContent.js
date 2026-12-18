@@ -1,6 +1,6 @@
 const blocks = [
   '.cv-heading', '.work-item', '.bio', '.job', '.education-card',
-  '.toolkit-row', '.milestone', '.cv-contact .wrap > *'
+  '.toolkit > .toolkit-row', '.skill-explorer', '.milestone', '.cv-contact .wrap > *'
 ].join(', ');
 
 export function revealContent(root) {

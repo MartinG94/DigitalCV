@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { h, LoadingState, StatusMessage } from '../../components/ui.js';
 import { StatCard } from '../../components/admin/StatCard.js';
+import { SkillDisplay } from '../../components/admin/SkillDisplay.jsx';
 import { getStatsSummary } from '../../services/adminService.js';
 
 export function AdminDashboard() {
@@ -29,7 +30,7 @@ export function AdminDashboard() {
   return h(
     'section',
     null,
-    h('div', { className: 'admin-page-title' }, h('div', null, h('h1', null, 'Resumen general'), h('p', null, 'Indicadores rapidos del sitio publico y accesos recientes.'))),
+    h('div', { className: 'admin-page-title' }, h('div', null, h('h1', null, 'Resumen general'), h('p', null, 'Indicadores del sitio público y presentación de las habilidades.'))),
     state.loading && h(LoadingState, { title: 'Cargando resumen', message: 'Consultando metricas del sitio.' }),
     h(StatusMessage, { tone: 'danger' }, state.error),
     h(
@@ -42,11 +43,12 @@ export function AdminDashboard() {
       h(StatCard, { label: 'Descargas CV', value: stats.cvClicks }),
       h(StatCard, { label: 'Ultima visita', value: stats.lastVisit ? new Date(stats.lastVisit).toLocaleString() : '-' })
     ),
+    h(SkillDisplay),
     h(
       'div',
       { className: 'admin-action-row' },
       h('button', { className: 'btn', type: 'button', onClick: () => navigate('/admin/content') }, 'Editar contenido'),
-      h('button', { className: 'btn btn-secondary', type: 'button', onClick: () => navigate('/admin/preview') }, 'Vista previa'),
+      h('button', { className: 'btn btn-secondary', type: 'button', onClick: () => navigate('/admin/preview', { state: { from: '/admin' } }) }, 'Vista previa completa'),
       h('button', { className: 'btn btn-outline', type: 'button', onClick: () => navigate('/admin/stats') }, 'Ver estadísticas')
     )
   );

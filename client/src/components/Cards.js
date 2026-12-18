@@ -16,8 +16,8 @@ function Tags({ items }) {
   return list.length > 0 && h('div', { className: 'tag-list' }, ...list.map((skill, i) => h(SkillBadge, { key: i, skill })));
 }
 
-export function ExperienceCard({ item, current }) {
-  return h('article', { className: current ? 'job job-current' : 'job' },
+export function ExperienceCard({ item, current, id }) {
+  return h('article', { className: current ? 'job job-current' : 'job', id, tabIndex: -1 },
     h('div', { className: 'job-period' }, item.period),
     h('div', null,
       h('h3', null, item.position),
@@ -70,13 +70,13 @@ export function EducationCard({ item: entry }) {
   );
 }
 
-export function ProjectCard({ project, columns }) {
+export function ProjectCard({ project, columns, id }) {
   const links = [
     [project.githubUrl, 'GitHub', 'github'],
     [project.demoUrl, 'Ver demo', 'project-demo']
   ].filter(([url]) => url);
 
-  return h('article', { className: columns === 2 ? 'work-item work-item-wide' : 'work-item' },
+  return h('article', { className: columns === 2 ? 'work-item work-item-wide' : 'work-item', id, tabIndex: -1 },
     h(ImagePreview, { key: `${project.video}|${project.image}|${project.secondaryImage}`, title: project.name,
       video: project.video, sources: [project.image, project.secondaryImage] }),
     h('div', { className: 'work-copy' },

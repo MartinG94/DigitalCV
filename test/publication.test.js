@@ -301,7 +301,37 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.deepEqual((await (await get('/api/cv')).json()).projects, projects);
     const html = await (await get('/')).text();
     assert.match(html, /Cómo lo resolví · Aplicación móvil.*Registro sin conexión/s);
-    assert.match(html, /<article class="work-item">.*?Aplicación móvil.*?<article class="work-item work-item-wide">.*?Sistema de gestión/s);
+    assert.match(html, /<article class="work-item" id="proyecto-1"[^>]*>.*?Aplicación móvil.*?<article class="work-item work-item-wide" id="proyecto-2"[^>]*>.*?Sistema de gestión/s);
+  });
+
+  await t.test('el interruptor de habilidades respeta el borrador, la revisión y la publicación en ambos sentidos', async () => {
+    const initial = await load();
+    const settings = initial.content.settings;
+    const saveMode = (revision, interactiveSkills) => save(revision, { settings: { ...settings, interactiveSkills } });
+    for (const invalid of ['false', 1, null, {}]) {
+      assert.equal((await saveMode(initial.revision, invalid)).status, 400);
+    }
+    const visible = async () => {
+      const html = await (await get('/')).text();
+      const enabled = (await (await get('/api/cv')).json()).settings.interactiveSkills === true;
+      assert.equal(html.includes('class="skill-explorer"'), enabled);
+      assert.equal(html.includes('class="toolkit"'), !enabled);
+      return enabled;
+    };
+    for (const enabled of [true, false, true]) {
+      const draft = await load();
+      const before = await visible();
+      if (before === enabled) continue;
+      const result = await saveMode(draft.revision, enabled);
+      assert.equal(result.status, 200);
+      const next = await result.json();
+      assert.deepEqual(next.changedResources, ['settings']);
+      assert.deepEqual(next.content.settings, { ...settings, interactiveSkills: enabled });
+      assert.equal(await visible(), before);
+      assert.equal((await saveMode(draft.revision, before)).status, 409);
+      assert.equal((await publish(next.revision)).status, 200);
+      assert.equal(await visible(), enabled);
+    }
   });
 
   await t.test('las aprobaciones y fechas por carrera siguen privadas y los cursos conservan su descripción', async () => {

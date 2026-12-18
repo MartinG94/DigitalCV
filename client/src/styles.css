@@ -853,6 +853,54 @@ textarea.form-control {
   font-size: 1.35rem;
 }
 
+.skill-display > div:first-child, .skill-display-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skill-display h2 { margin: 0; }
+.skill-display > p { color: var(--color-text-secondary); margin: 8px 0 16px; }
+.skill-display-actions { flex-wrap: wrap; }
+.skill-display-actions > span { margin-right: auto; font-size: .9rem; color: var(--color-text-muted); }
+.skill-display [role="switch"] {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 52px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+.skill-display [role="switch"]::before {
+  content: '';
+  width: 100%;
+  height: 28px;
+  border-radius: 20px;
+  background: currentColor;
+}
+.skill-display [role="switch"]::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  margin-left: -48px;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+.skill-display [aria-checked="true"] { color: var(--color-primary); }
+.skill-display [aria-checked="true"]::after { transform: translateX(24px); }
+.skill-display [role="switch"]:disabled { opacity: .55; cursor: wait; }
+@media (prefers-reduced-motion: no-preference) {
+  .skill-display [role="switch"]::after { transition: transform .18s; }
+}
+@media (max-width: 760px) {
+  .skill-display-actions > span { width: 100%; }
+  .skill-display-actions > button { flex: auto; }
+}
+
 .admin-stat-card span,
 .admin-stat-card small {
   display: block;

@@ -63,6 +63,9 @@ async function validateResource(resource, payload) {
 
   const required = requiredFields[resource] || [];
   const requiredErrors = [];
+  if (resource === 'settings' && payload.interactiveSkills !== undefined && typeof payload.interactiveSkills !== 'boolean') {
+    requiredErrors.push('Indicá si las habilidades interactivas están activadas o desactivadas.');
+  }
   if (resource === 'settings' && payload.cvExport !== undefined) {
     const { exportError } = await import('../../shared/cvExport.mjs');
     const error = exportError(payload.cvExport);

@@ -1,4 +1,5 @@
 import { createElement as h } from 'react';
+import { skillKey } from './skillLinks.js';
 import {
   ArrowLeftRight, BookOpenText, Bot, Boxes, Bug, ChartNoAxesCombined,
   ClipboardCheck, ClipboardList, CodeXml, Database, DatabaseSearch, DatabaseZap,
@@ -28,15 +29,10 @@ function VisualBasic({ size, ...props }) {
   );
 }
 
-// Aceptar variantes del panel como MySql, NodeJS y PL/SQL sin alterar la etiqueta.
-function key(name) {
-  return String(name).normalize('NFD').toLowerCase().replace(/[\p{M}\s._/-]/gu, '');
-}
-
 const icons = new Map();
 function register(names, Icon, light, dark) {
   const style = light ? { '--icon-light': light, '--icon-dark': dark } : undefined;
-  for (const name of names) icons.set(key(name), { Icon, style });
+  for (const name of names) icons.set(skillKey(name), { Icon, style });
 }
 
 register(['ASP.NET Web Forms', 'ASP.NET', '.NET', '.NET Core'], SiDotnet, '#512bd4', '#b59cff');
@@ -111,7 +107,7 @@ register(['Español nativo'], MessagesSquare);
 register(['Inglés básico'], Languages);
 
 export function SkillIcon({ skill }) {
-  const { Icon, style } = icons.get(key(skill)) ?? { Icon: CodeXml };
+  const { Icon, style } = icons.get(skillKey(skill)) ?? { Icon: CodeXml };
   const props = paddedIcons.has(Icon) ? { viewBox: '4 4 24 24' } : {};
   return h(Icon, { ...props, className: 'skill-icon', style, size: '1.25em', 'aria-hidden': true, focusable: false });
 }
