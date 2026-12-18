@@ -37,6 +37,7 @@ function Metadata({ data }) {
   return (
     <>
       <title>{title}</title>
+      <meta name="google-site-verification" content="x8u1Jpm1Ib5wIgeryljlL89BuknV5RCg7rfBG5KNWOc" />
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
       <meta property="og:type" content="profile" />
