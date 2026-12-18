@@ -63,6 +63,11 @@ async function validateResource(resource, payload) {
 
   const required = requiredFields[resource] || [];
   const requiredErrors = [];
+  if (resource === 'settings' && payload.cvExport !== undefined) {
+    const { exportError } = await import('../../shared/cvExport.mjs');
+    const error = exportError(payload.cvExport);
+    if (error) requiredErrors.push(error);
+  }
 
   if (Array.isArray(payload)) {
     const { mediaErrors } = await import('../../shared/media.mjs');

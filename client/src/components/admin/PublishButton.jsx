@@ -54,7 +54,9 @@ export function PublishButton({ draft, disabled, onPublished }) {
         <div className="publish-summary">
           <strong>{draft.hasPublished ? 'Secciones con cambios' : 'Primera publicación'}</strong>
           <p>{sectionNames(pending)}</p>
-          {draft.content.settings?.cvUrl && <small>Incluye el CV en PDF.</small>}
+          {draft.content.settings?.cvUrl && <small>{draft.content.settings.cvExport?.mode === 'auto'
+            ? 'Cualquiera podrá descargar el CV generado con los datos elegidos.'
+            : 'Incluye el CV en PDF.'}</small>}
           {diplomas.map((item, index) => (
             <small key={index}>El PDF de «{item.title}» será público.</small>
           ))}

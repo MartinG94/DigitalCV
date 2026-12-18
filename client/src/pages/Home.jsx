@@ -1,4 +1,5 @@
 import React from 'react';
+import { displayProfile } from '../../../shared/cvExport.mjs';
 import { h } from '../components/ui.js';
 import { StackIllustration } from '../components/StackIllustration.jsx';
 import { Header } from '../components/Header.js';
@@ -33,18 +34,7 @@ export function Home({ data, preview = false, certificates }) {
     return () => { document.title = title; };
   }, [settings.siteTitle, preview]);
 
-  const publicProfile = {
-    ...profile,
-    headline: settings.heroSubtitle || profile.headline,
-    summary: settings.aboutText || profile.summary,
-    contact: {
-      ...(profile.contact || {}),
-      email: settings.email || profile.contact?.email,
-      linkedin: settings.linkedin || profile.contact?.linkedin,
-      github: settings.github || profile.contact?.github,
-      cvPdf: settings.cvUrl || ''
-    }
-  };
+  const publicProfile = displayProfile(profile, settings);
 
   const projects = ensureArray(data?.projects);
   const experience = ensureArray(data?.experience);

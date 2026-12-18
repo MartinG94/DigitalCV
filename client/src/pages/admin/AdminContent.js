@@ -4,6 +4,8 @@ import { h, EmptyState, LoadingState, StatusMessage } from '../../components/ui.
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { getDraft, saveDraft } from '../../services/adminService.js';
 import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
+import { CvExportEditor } from '../../components/admin/CvExportEditor.jsx';
+import { exportError, exportOptions } from '../../../../shared/cvExport.mjs';
 import { ProjectLayoutEditor } from '../../components/admin/ProjectLayoutEditor.jsx';
 import { editableProjects } from '../../../../shared/projectLayout.mjs';
 import { resourceLabels, formatDate } from '../../components/admin/PublishButton.jsx';
@@ -19,7 +21,7 @@ const resourceHelp = {
   skills: 'Categorías de habilidades y herramientas.',
   projects: 'Ordená las tarjetas, elegí el ancho en escritorio y agregá un caso de estudio a cada proyecto. En celulares se conserva el orden.',
   achievements: 'Certificaciones, logros e hitos verificables.',
-  settings: 'Textos generales, contacto y disponibilidad del sitio.'
+  settings: 'Descarga del CV, presentación, contacto y disponibilidad del sitio.'
 };
 
 const fieldLabels = {
@@ -459,7 +461,7 @@ function ResourceEditor({ resource, data, errors, onChange }) {
   if (Array.isArray(value)) return h(ArrayEditor, { resource, value, errors, onChange });
   // Home da prioridad a Configuración. Ocultamos los valores de respaldo que esta reemplaza.
   const settings = data.settings || {};
-  const hidden = resource === 'profile' ? [
+  const hidden = resource === 'settings' ? ['cvExport'] : resource === 'profile' ? [
     settings.heroSubtitle && 'headline',
     settings.aboutText && 'summary',
     ...['email', 'linkedin', 'github'].filter(key => settings[key]).map(key => `contact.${key}`)
@@ -538,6 +540,17 @@ export function AdminContent({ initialResource = 'profile' }) {
 
   async function save() {
     const changes = {};
+    if (modified.includes('settings') && data.settings.cvExport) {
+      const options = data.settings.cvExport;
+      const missing = options.mode === 'manual' && !file && exportOptions(draft.content.settings).mode !== 'manual';
+      const error = missing ? 'Seleccioná el PDF que querés subir.' : exportError(options);
+      if (error) {
+        setActive('settings');
+        setErrors({ cvExport: error });
+        saveError(error);
+        return;
+      }
+    }
     for (const resource of modified) {
       const payload = data[resource];
       const nextErrors = validateResource(resource, payload);
@@ -603,12 +616,20 @@ export function AdminContent({ initialResource = 'profile' }) {
     h(
       'fieldset',
       { className: 'admin-panel', disabled: saving },
-      active === 'settings' && h(PdfUpload, {
-        saved: data.settings.cvUrl,
-        savedAt: data.settings.cvUpdatedAt,
+      active === 'settings' && h(CvExportEditor, {
+        data, error: errors.cvExport,
+        onChange: cvExport => {
+          setFile(null);
+          setErrors({});
+          setMessage(null);
+          setData({ ...data, settings: { ...data.settings, cvExport } });
+        }
+      }, h(PdfUpload, {
+        saved: exportOptions(draft.content.settings).mode === 'manual' && data.settings.cvUrl,
+        savedAt: draft.content.settings.cvUpdatedAt,
         file,
-        onChange: selected => { setFile(selected); setMessage(null); }
-      }),
+        onChange: selected => { setFile(selected); setErrors({}); setMessage(null); }
+      })),
       h(ResourceEditor, {
         key: active, resource: active, data, errors,
         onChange: value => {

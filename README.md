@@ -237,12 +237,24 @@ El dashboard usa React Router real:
 
 ### Flujo de publicación
 
-1. Iniciá sesión y elegí **Contenido**. Editá una o varias pestañas. En **Configuración** podés adjuntar el PDF de hasta 5 MiB, ajustar la presentación y cambiar los enlaces.
+1. Iniciá sesión y elegí **Contenido**. Editá una o varias pestañas. En **Configuración** podés elegir cómo generar el CV, ajustar la presentación y cambiar los enlaces.
 2. Elegí **Guardar borrador**. Se guardan juntas todas las pestañas modificadas y los archivos seleccionados. Mientras haya ediciones sin guardar, la vista previa y la publicación permanecen deshabilitadas.
 3. Abrí **Vista previa**. Usa la portada real con el borrador y su PDF. Requiere sesión y queda excluida de las métricas. Podés volver al editor o publicar desde allí.
 4. Elegí **Publicar cambios**, revisá las secciones y confirmá. Se publica el CV completo con sus archivos adjuntos. Cancelar mantiene el borrador guardado y la portada vigente.
 
 En **Contenido → Logros** podés adjuntar, reemplazar o quitar un diploma en PDF de hasta 2,5 MiB por logro. Revisalo con **Ver diploma (PDF)** en la vista previa. Al publicar, cualquier visitante podrá abrir el documento completo. Los diplomas se guardan en Turso y son independientes de la descarga del CV.
+
+### CV en PDF
+
+En **Configuración → Descarga del CV** elegí una opción y guardá el borrador.
+
+- **Generar desde el portfolio** crea un A4 de una columna con texto seleccionable. Nombre y rol encabezan el documento. Podés elegir las secciones, la ubicación, el correo, GitHub y LinkedIn. La selección solo afecta al PDF. El generador excluye el plan de estudios, las materias, los adjuntos y el teléfono.
+- **Subir un PDF** permite adjuntar un archivo propio de hasta 5 MiB. Al pasar del modo automático al manual, adjuntá el nuevo archivo.
+- **Sin descarga** quita el enlace y deshabilita las dos rutas públicas al publicar.
+
+El [generador](server/services/resumePdf.js) prioriza una página. Usa el subtítulo de portada, hasta tres responsabilidades por puesto, las tecnologías principales y hasta dos habilidades por categoría, los dos primeros proyectos, los estudios y los títulos de los logros. Si el texto no entra, continúa en otra página. Las opciones se validan en [shared/cvExport.mjs](shared/cvExport.mjs).
+
+Revisá **Vista previa → Ver PDF** antes de publicar. El servidor actualiza el archivo al guardar cambios en los textos seleccionados y lo conserva como parte de la revisión. La publicación comparte exactamente esos bytes con los visitantes. No hace falta generar el archivo en cada descarga.
 
 Si otra sesión guardó o publicó antes, la API devuelve `409` para evitar que se reemplace esa revisión. Conservá aparte cualquier texto que aún no guardaste antes de usar **Recargar datos**. La opción **Descartar cambios sin guardar** recupera el último borrador localmente cargado.
 

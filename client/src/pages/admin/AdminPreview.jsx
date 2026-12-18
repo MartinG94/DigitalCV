@@ -82,7 +82,9 @@ export function AdminPreview() {
       <div className="preview-bar">
         <button type="button" className="btn btn-outline" onClick={back}>Volver al editor</button>
         <div role="status">
-          <strong>{published ? 'CV publicado' : 'Vista previa privada'}</strong>
+          <strong>{published ? 'CV publicado' : 'Vista previa privada'}
+            {pdfUrl && <> · <a href={pdfUrl} target="_blank" rel="noopener noreferrer">Ver PDF</a></>}
+          </strong>
           <span>{draft.changedResources.length ? `Borrador del ${formatDate(draft.savedAt)}` : 'Coincide con la portada'}</span>
         </div>
         <PublishButton draft={draft} onPublished={result => { setDraft(result); setPublished(true); }} />

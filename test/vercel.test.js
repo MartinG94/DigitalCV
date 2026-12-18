@@ -11,7 +11,10 @@ const { execFileSync } = require('node:child_process');
 test('la función arranca aunque Vercel deshabilite require de módulos ES', () => {
   execFileSync(process.execPath, [
     '--no-experimental-require-module', '--input-type=module', '-e',
-    "import app from './api/handler.mjs'; if (typeof app !== 'function') process.exit(1)"
+    `import app from './api/handler.mjs';
+     import pdf from './server/services/resumePdf.js';
+     if (typeof app !== 'function') process.exit(1);
+     await pdf.renderResume({ name: 'Prueba', role: 'Analista', contacts: [], sections: [] });`
   ], { cwd: require('node:path').resolve(__dirname, '..') });
 });
 

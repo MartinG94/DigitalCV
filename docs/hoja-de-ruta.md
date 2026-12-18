@@ -73,3 +73,16 @@ Martín eligió Vercel para el sitio y Turso para toda la persistencia. El [proc
 | Verificación | Las [pruebas de la función](../test/vercel.test.js) usan libSQL en memoria. La compilación local de Vercel generó una función con descarga en flujo y los recursos estáticos de la portada y del panel. |
 
 [Producción](https://martinguillen.vercel.app/) está operativa con Turso. La [verificación](vercel.md#producción) cubrió la API, el acceso al panel, el rechazo de cambios inválidos y la redirección desde el dominio anterior. Para probar futuras versiones en Preview, usá una base independiente.
+
+## Segunda etapa del portfolio
+
+| Prioridad | Funcionalidad | Estado |
+| --- | --- | --- |
+| 1 | Destacar experiencia profesional y reorganizar proyectos | Implementada |
+| 2 | Casos de estudio interactivos | Implementada |
+| 3 | Arquitecturas seleccionables en Three.js | Implementada |
+| 4 | [Generación del CV breve en PDF](../README.md#cv-en-pdf) | Implementada |
+| 5 | Habilidades interactivas | Pendiente |
+| 6 | Dashboard avanzado | Pendiente |
+| 7 | Laboratorio tecnológico | Pendiente |
+| 8 | Internacionalización y SEO | Pendiente |

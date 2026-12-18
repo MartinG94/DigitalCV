@@ -2,6 +2,7 @@ const { isDeepStrictEqual } = require('node:util');
 const { database } = require('../config/database');
 const { contentError, validateChanges } = require('./contentValidation');
 const { stagePdf, storePdf, loadPdf, stageCertificate, checkCertificates } = require('./pdfRepository');
+const { resumeContent, renderResume } = require('./resumePdf');
 
 const resources = {
   profile: 'profile.json',
@@ -68,6 +69,7 @@ async function readPublished() {
   const { publicEducation } = await import('../../shared/publicEducation.mjs');
   const content = JSON.parse(rows[0].published);
   if (Array.isArray(content.education)) content.education = content.education.map(publicEducation);
+  if (content.settings) delete content.settings.cvExport;
   return content;
 }
 
@@ -98,6 +100,38 @@ async function stageDraftCertificate(revision, bytes) {
   return stageCertificate(bytes, revision);
 }
 
+// El mismo PDF que el administrador revisa queda vinculado al publicar.
+// Un cambio en datos excluidos no debería reemplazar el archivo.
+async function preparePdf(draft, previous, savedAt, file) {
+  const old = previous?.settings;
+  const settings = draft.settings = { ...draft.settings };
+  if (!settings.cvExport && old?.cvExport) settings.cvExport = old.cvExport;
+  if (file && settings.cvExport) settings.cvExport = { ...settings.cvExport, mode: 'manual' };
+  const mode = settings.cvExport?.mode;
+  if (mode === 'off') {
+    Object.assign(settings, pdfFields(null));
+    return null;
+  }
+  if (mode === 'auto') {
+    const content = await resumeContent(draft);
+    if (old?.cvExport?.mode !== 'auto' || !isDeepStrictEqual(content, await resumeContent(previous))) {
+      file = await renderResume(content);
+    }
+  }
+  if (file) {
+    Object.assign(settings, { cvUrl: pdfUrl, cvFileName: 'cv.pdf', cvUpdatedAt: savedAt });
+    return file;
+  }
+  const fields = old
+    ? { cvUrl: old.cvUrl, cvFileName: old.cvFileName, cvUpdatedAt: old.cvUpdatedAt }
+    : pdfFields(settings);
+  if (mode === 'manual' && (!fields.cvUrl || old?.cvExport?.mode === 'auto')) {
+    throw contentError(400, 'Seleccioná un PDF para la descarga manual.');
+  }
+  Object.assign(settings, fields);
+  return null;
+}
+
 async function saveDraft(changes, revision, file, prefixId) {
   const keys = Object.keys(changes || {});
   if (keys.some(key => !names.includes(key))) throw contentError(404, 'Recurso no encontrado.');
@@ -109,27 +143,27 @@ async function saveDraft(changes, revision, file, prefixId) {
   const parts = await checkCertificates(values.achievements, current.content.achievements, current.revision);
   const draft = { ...current.content, ...values };
   const savedAt = new Date().toISOString();
-  const previous = current.content.settings || {};
   if (file && !draft.settings) throw contentError(400, 'Primero completá la configuración.');
-  if (draft.settings) {
-    Object.assign(draft.settings, file
-      ? { cvUrl: pdfUrl, cvFileName: 'cv.pdf', cvUpdatedAt: savedAt }
-      : { cvUrl: previous.cvUrl, cvFileName: previous.cvFileName, cvUpdatedAt: previous.cvUpdatedAt });
+  if (file && values.settings?.cvExport && values.settings.cvExport.mode !== 'manual') {
+    throw contentError(400, 'Elegí la opción de subir un PDF para adjuntar un archivo.');
   }
+  file = await preparePdf(draft, current.content, savedAt, file);
+  const remove = draft.settings.cvExport?.mode === 'off';
   const json = serialize(draft);
   const pdf = file ? await storePdf(file, current.revision, prefixId) : null;
   if (pdf) parts.push(...pdf);
   // Comprobar las partes y vincularlas en la misma escritura, incluso si otra
   // instancia limpió una carga temporaria después de validar el archivo.
   return updateState(
-    `UPDATE cv_publications SET revision = revision + 1, draft = ?, saved_at = ?, draft_pdf = COALESCE(?, draft_pdf)
+    `UPDATE cv_publications SET revision = revision + 1, draft = ?, saved_at = ?,
+       draft_pdf = CASE WHEN ? THEN NULL ELSE COALESCE(?, draft_pdf) END
      WHERE id = 1 AND revision = ?
        AND NOT EXISTS (
          SELECT 1 FROM json_each(?) AS part
          LEFT JOIN cv_pdf_parts AS stored ON stored.id = part.value
          WHERE stored.id IS NULL
        ) RETURNING *`,
-    [json, savedAt, pdf && JSON.stringify(pdf), current.revision, JSON.stringify(parts)], parts.length > 0
+    [json, savedAt, Number(remove), pdf && JSON.stringify(pdf), current.revision, JSON.stringify(parts)], parts.length > 0
   );
 }
 
@@ -181,11 +215,13 @@ async function importDraft(seed, overwrite) {
   if (!existing) {
     const draft = await validateChanges(seed, names);
     await checkCertificates(draft.achievements);
-    draft.settings = { ...draft.settings, ...pdfFields(draft.settings) };
+    const savedAt = new Date().toISOString();
+    const file = await preparePdf(draft, null, savedAt);
+    const pdf = file && await storePdf(file, 1);
     const result = await db.execute({
-      sql: `INSERT INTO cv_publications(id, revision, draft, saved_at) VALUES (1, 1, ?, ?)
+      sql: `INSERT INTO cv_publications(id, revision, draft, saved_at, draft_pdf) VALUES (1, 1, ?, ?, ?)
             ON CONFLICT(id) DO NOTHING`,
-      args: [serialize(draft), new Date().toISOString()]
+      args: [serialize(draft), savedAt, pdf && JSON.stringify(pdf)]
     });
     return result.rowsAffected ? 'inserted' : 'skipped';
   }
