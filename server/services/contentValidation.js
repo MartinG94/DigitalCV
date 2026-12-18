@@ -49,6 +49,11 @@ function collectUrlErrors(value, path = '') {
 }
 
 async function validateResource(resource, payload) {
+  if (resource === 'english') {
+    const { englishError } = await import('../../shared/english.mjs');
+    const error = englishError(payload);
+    return error ? [error] : [];
+  }
   if (resource === 'experiments') {
     const { experimentErrors } = await import('../../shared/experiments.mjs');
     return Object.entries(experimentErrors(payload)).map(([field, message]) => 'Laboratorio ' + field + ' · ' + message);

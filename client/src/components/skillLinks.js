@@ -6,6 +6,13 @@ const aliases = new Map([
   ['microsoftsqlserver', 'sqlserver'], ['tursolibsql', 'turso'], ['libsql', 'turso'],
   ['drf', 'djangorestframework'], ['apirest', 'apisrest'], ['restapi', 'apisrest'],
   ['materialdesign3', 'material3'], ['prompting', 'ingenieriadeprompts'],
+  ['restapis', 'apisrest'], ['storedprocedures', 'procedimientosalmacenados'],
+  ['queryoptimization', 'optimizaciondeconsultas'], ['requirementsgathering', 'relevamientoderequisitos'],
+  ['promptengineering', 'ingenieriadeprompts'], ['aiagentskilldesign', 'disenodehabilidadesparaagentesdeia'],
+  ['contextmanagement', 'gestiondecontexto'], ['responseevaluation', 'evaluacionderespuestas'],
+  ['domainmodeling', 'modeladodedominio'], ['functionaltesting', 'pruebasfuncionales'],
+  ['automatedtesting', 'pruebasautomatizadas'], ['technicaldocumentation', 'documentaciontecnica'],
+  ['nativespanish', 'espanolnativo'], ['basicenglish', 'inglesbasico'],
   ['modelcontextprotocol', 'mcp'], ['openaicodex', 'codex']
 ]);
 
@@ -20,13 +27,13 @@ export function cardId(kind, index) {
 
 const topics = {
   __proto__: null,
-  relevamientoderequisitos: /requisito/i,
-  optimizaciondeconsultas: /optimi.*consulta/i,
-  sql: /consultas/i,
-  plsql: /procedimientos almacenados/i,
+  relevamientoderequisitos: /requisito|requirement/i,
+  optimizaciondeconsultas: /optimi.*(consulta|quer)/i,
+  sql: /consultas|queries/i,
+  plsql: /procedimientos almacenados|stored procedures/i,
   djangorestframework: /django/i,
-  pruebasautomatizadas: /prueba/i,
-  disenodehabilidadesparaagentesdeia: /agente/i
+  pruebasautomatizadas: /prueba|test/i,
+  disenodehabilidadesparaagentesdeia: /agent/i
 };
 
 function labels(values) {
@@ -47,7 +54,7 @@ function excerpt(item, tag) {
     summary.split(/(?<=[.!?])\s+/)[0] || sentences[0];
 }
 
-export function skillCatalog({ skills = [], primary = [], experience = [], projects = [] }) {
+export function skillCatalog({ skills = [], primary = [], experience = [], projects = [], en = false }) {
   const catalog = new Map();
   function add(name, category) {
     const key = skillKey(name);
@@ -58,7 +65,8 @@ export function skillCatalog({ skills = [], primary = [], experience = [], proje
   for (const group of skills) {
     for (const name of labels(group.items)) add(name, group.category);
   }
-  const extra = skills.length ? 'Otras tecnologías' : 'Tecnologías';
+  const extra = en ? (skills.length ? 'Other technologies' : 'Technologies')
+    : (skills.length ? 'Otras tecnologías' : 'Tecnologías');
   for (const name of labels(primary)) add(name, extra);
 
   function link(kind, items) {

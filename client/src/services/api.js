@@ -42,6 +42,6 @@ async function fetchJson(url) {
   }
 }
 
-export function getCvData() {
-  return fetchJson('/api/cv');
+export function getCvData(en = false) {
+  return fetchJson(en ? '/api/cv?lang=en' : '/api/cv');
 }

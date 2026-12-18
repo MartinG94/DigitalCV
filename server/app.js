@@ -40,9 +40,11 @@ function createApi({ hosted = false } = {}) {
 
   app.get('/sitemap.xml', async (_req, res) => {
     const { siteUrl, labPath } = await import('../shared/experiments.mjs');
-    const { experiments } = await readPublished();
+    const { languagePath } = await import('../shared/english.mjs');
+    const { experiments, hasEnglish } = await readPublished();
     const paths = ['/'];
     if (experiments.length) paths.push(labPath(), ...experiments.map(item => labPath(item.slug)));
+    if (hasEnglish) paths.push(...paths.map(path => languagePath(path, true)));
     res.set('Cache-Control', 'no-cache').type('application/xml').send(
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       paths.map(path => '  <url><loc>' + siteUrl + path + '</loc></url>').join('\n') + '\n</urlset>'
@@ -50,25 +52,27 @@ function createApi({ hosted = false } = {}) {
   });
 
   if (hosted || process.env.NODE_ENV === 'production') {
-    app.get(['/', '/lab', '/lab/:slug', '/lab/*rest'], async (req, res, next) => {
-      res.set('Cache-Control', 'no-cache');
-      const lab = req.path !== '/';
+    app.get(['/', '/lab', '/lab/:slug', '/lab/*rest', '/en', '/en/lab', '/en/lab/:slug', '/en/*rest'], async (req, res, next) => {
+      const en = /^\/en(?:\/|$)/i.test(req.path);
+      const lab = /^\/(en\/)?lab(?:\/|$)/i.test(req.path);
+      res.set({ 'Cache-Control': 'no-cache', 'Content-Language': en ? 'en' : 'es-AR' });
       const slug = req.params.slug;
       try {
-        const data = await readPublished();
-        if (lab && (req.params.rest || !data.experiments.length ||
-            (slug && !data.experiments.some(item => item.slug === slug)))) {
-          return res.status(404).set('X-Robots-Tag', 'noindex').type('html').send(
-            '<!doctype html><html lang="es"><meta charset="utf-8"><title>Experimento no disponible</title>' +
-            '<h1>Experimento no disponible</h1><a href="/">Volver al portfolio</a></html>'
-          );
+        const data = await readPublished(en);
+        if (req.params.rest || (lab && (!data.experiments.length ||
+            (slug && !data.experiments.some(item => item.slug === slug))))) {
+          return res.status(404).set('X-Robots-Tag', 'noindex').type('html').send(en
+            ? '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found</title><h1>Page not found</h1><a href="/en">Back to portfolio</a></html>'
+            : '<!doctype html><html lang="es"><meta charset="utf-8"><title>Experimento no disponible</title><h1>Experimento no disponible</h1><a href="/">Volver al portfolio</a></html>');
         }
         const { renderPortfolio } = await import('./dist/portfolio.mjs');
-        res.type('html').send(renderPortfolio(data, { lab, slug }));
+        res.type('html').send(renderPortfolio(data, { lab, slug, en }));
       } catch (error) {
         if (error.isContentError && error.status === 404) {
           return res.status(404).set('X-Robots-Tag', 'noindex').type('html')
-            .send('<!doctype html><html lang="es"><meta charset="utf-8"><title>CV en preparación</title><h1>CV en preparación</h1></html>');
+            .send(en
+              ? '<!doctype html><html lang="en"><meta charset="utf-8"><title>English version unavailable</title><h1>English version unavailable</h1><a href="/">Español</a></html>'
+              : '<!doctype html><html lang="es"><meta charset="utf-8"><title>CV en preparación</title><h1>CV en preparación</h1></html>');
         }
         next(error);
       }

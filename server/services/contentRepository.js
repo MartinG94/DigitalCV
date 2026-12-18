@@ -11,11 +11,13 @@ const resources = {
   skills: 'skills.json',
   projects: 'projects.json',
   experiments: 'experiments.json',
+  english: 'english.json',
   achievements: 'achievements.json',
   settings: 'settings.json'
 };
 
 const names = Object.keys(resources);
+const noEnglish = { enabled: false, entries: [] };
 const pdfUrl = '/api/cv/download';
 
 function serialize(content) {
@@ -46,8 +48,10 @@ function describe(row) {
   if (!row) throw contentError(404, 'Falta inicializar el contenido. Ejecutá npm run migrate:json.');
   const content = JSON.parse(row.draft);
   const published = JSON.parse(row.published);
-  // Las publicaciones anteriores al laboratorio no tienen este recurso.
+  // Las publicaciones anteriores no tienen laboratorio ni glosario.
   content.experiments ??= [];
+  content.english ??= { enabled: false, entries: [] };
+  if (published) published.english ??= noEnglish;
   if (published) published.experiments ??= [];
   return {
     content, revision: row.revision, savedAt: row.saved_at, publishedAt: row.published_at,
@@ -66,17 +70,18 @@ async function readDraft() {
   return describe(await readState());
 }
 
-async function readPublished() {
+async function publishedContent(en) {
   const db = await database();
   const { rows } = await db.execute('SELECT published FROM cv_publications WHERE id = 1');
   if (!rows[0]?.published) throw contentError(404, 'El CV todavía no está publicado.');
-  const { publicEducation } = await import('../../shared/publicEducation.mjs');
-  const { visibleExperiments } = await import('../../shared/experiments.mjs');
   const content = JSON.parse(rows[0].published);
-  content.experiments = visibleExperiments(content.experiments);
-  if (Array.isArray(content.education)) content.education = content.education.map(publicEducation);
-  if (content.settings) delete content.settings.cvExport;
+  if (en && !content.english?.enabled) throw contentError(404, 'English version unavailable.');
   return content;
+}
+
+async function readPublished(en = false) {
+  const { publicVersion } = await import('../../shared/english.mjs');
+  return publicVersion(await publishedContent(en), en);
 }
 
 // La revisión en el WHERE protege de escrituras entre la validación y el guardado,
@@ -179,6 +184,12 @@ async function publishDraft(revision) {
   checkRevision(revision, draft.revision);
   if (!draft.changedResources.length) throw contentError(409, 'El CV ya está publicado sin cambios pendientes.');
   await validateChanges(draft.content, names);
+  const { publicationError, inEnglish } = await import('../../shared/english.mjs');
+  const languageError = publicationError(draft.content);
+  if (languageError) throw contentError(400, languageError);
+  if (draft.content.english.enabled && draft.content.settings.cvExport?.mode === 'auto') {
+    await renderResume(await resumeContent(inEnglish(draft.content), true));
+  }
   await checkCertificates(draft.content.achievements, draft.content.achievements);
   if (draft.content.settings.cvUrl === pdfUrl && !(await loadPdf(JSON.parse(row.draft_pdf)))) {
     throw contentError(409, 'Falta el PDF del borrador. Volvé a cargarlo antes de publicar.');
@@ -190,9 +201,25 @@ async function publishDraft(revision) {
   );
 }
 
-async function readPdf(revision) {
-  const db = await database();
+// Reutilizar solo la última descarga pública en inglés de esta instancia.
+// Siempre consultar la publicación vigente antes de usar la copia en memoria.
+let lastEnglishPdf;
+
+async function readPdf(revision, en = false) {
   const preview = revision !== undefined;
+  if (en) {
+    const draft = preview && await readDraft();
+    if (preview) checkRevision(revision, draft.revision);
+    const content = preview ? draft.content : await publishedContent(true);
+    if (content.settings.cvExport?.mode !== 'auto') throw contentError(404, 'English CV unavailable.');
+    const { inEnglish } = await import('../../shared/english.mjs');
+    const cv = await resumeContent(inEnglish(content), true);
+    if (!preview && isDeepStrictEqual(cv, lastEnglishPdf?.cv)) return lastEnglishPdf.file;
+    const file = await renderResume(cv);
+    if (!preview) lastEnglishPdf = { cv, file };
+    return file;
+  }
+  const db = await database();
   const { rows } = await db.execute(preview
     ? 'SELECT revision, draft_pdf AS pdf FROM cv_publications WHERE id = 1'
     : 'SELECT published_pdf AS pdf FROM cv_publications WHERE id = 1');
@@ -219,7 +246,7 @@ async function importDraft(seed, overwrite) {
   const db = await database();
   const existing = await readState();
   if (!existing) {
-    const draft = await validateChanges({ experiments: [], ...seed }, names);
+    const draft = await validateChanges({ experiments: [], english: noEnglish, ...seed }, names);
     await checkCertificates(draft.achievements);
     const savedAt = new Date().toISOString();
     const file = await preparePdf(draft, null, savedAt);

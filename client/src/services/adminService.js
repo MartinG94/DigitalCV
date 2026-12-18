@@ -84,8 +84,8 @@ export async function saveDraft(changes, revision, file) {
   return request('/api/admin/draft', { method: 'PUT', body: form, timeout: 30000 });
 }
 
-export function getDraftPdf(revision) {
-  return request(`/api/admin/draft/cv?revision=${revision}`, { asBlob: true, timeout: 30000 });
+export function getDraftPdf(revision, en = false) {
+  return request(`/api/admin/draft/cv?revision=${revision}${en ? '&lang=en' : ''}`, { asBlob: true, timeout: 30000 });
 }
 
 export function getDraftCertificate(id, revision, preview = false) {

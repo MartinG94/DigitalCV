@@ -70,3 +70,38 @@ export const architectures = [
     ]
   }
 ];
+
+const descriptions = {
+  digitalcv: {
+    name: 'DigitalCV', action: 'Save a draft',
+    steps: [
+      'React collects the edits and sends them when you save.',
+      'Express checks the content and the draft revision.',
+      'Turso saves the draft and keeps the published version intact.'
+    ]
+  },
+  salud: {
+    name: 'Healthcare', action: 'Book an appointment',
+    steps: [
+      'An ASP.NET form shows the available time slots.',
+      'The .NET application checks the time and requests a booking.',
+      'Oracle books the slot if it is still open, preventing double bookings.'
+    ]
+  },
+  android: {
+    name: 'Android', action: 'Registro Bebé · Log a feeding',
+    steps: [
+      'The caregiver enters the time and amount in Jetpack Compose.',
+      'Kotlin processes the amount and time to create the entry.',
+      'SQLite saves the feeding on the phone, even offline.'
+    ]
+  }
+};
+
+export const englishArchitectures = architectures.map(design => {
+  const { name, action, steps } = descriptions[design.id];
+  const labels = { Interfaz: 'Interface', API: 'API', Datos: 'Data', Lógica: 'Logic' };
+  return { ...design, name, action, layers: design.layers.map((layer, i) => ({
+    ...layer, label: labels[layer.label], detail: steps[i]
+  })) };
+});

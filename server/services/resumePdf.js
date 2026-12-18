@@ -23,8 +23,12 @@ function contacts(profile, choices) {
 }
 
 // Copiar sólo los textos del CV breve. Nunca incluir el JSON, el plan ni los adjuntos.
-async function resumeContent(data) {
+async function resumeContent(data, en = false) {
   const { cvSections, displayProfile } = await import('../../shared/cvExport.mjs');
+  const titles = en ? {
+    profile: 'Professional profile', experience: 'Work experience', skills: 'Technical skills',
+    projects: 'Selected projects', education: 'Education', achievements: 'Achievements and certifications'
+  } : cvSections;
   const { publicEducation } = await import('../../shared/publicEducation.mjs');
   const profile = displayProfile(data.profile, data.settings);
   const options = data.settings.cvExport;
@@ -32,7 +36,7 @@ async function resumeContent(data) {
   function add(key, entries) {
     if (!options.sections.includes(key)) return;
     const items = entries.filter(item => item.title || item.body.length);
-    if (items.length) sections.push({ title: cvSections[key], items });
+    if (items.length) sections.push({ title: titles[key], items });
   }
 
   add('profile', [{ body: list([profile.headline || profile.summary]) }]);
@@ -44,10 +48,10 @@ async function resumeContent(data) {
   const languages = [];
   for (const group of data.skills) {
     const items = list(group.items).slice(0, 2);
-    if (/^idiomas?$/i.test(clean(group.category))) languages.push(...items);
+    if (/^(idiomas?|languages?)$/i.test(clean(group.category))) languages.push(...items);
     else items.forEach(item => skills.add(item));
   }
-  add('skills', [{ body: list([[...skills].join(', '), languages.length && label('Idiomas', ...languages)]) }]);
+  add('skills', [{ body: list([[...skills].join(', '), languages.length && label(en ? 'Languages' : 'Idiomas', ...languages)]) }]);
   add('projects', data.projects.slice(0, 2).map(project => ({
     title: clean(project.name), note: list(project.technologies).join(', '),
     body: list([project.description])
@@ -59,7 +63,7 @@ async function resumeContent(data) {
     title: label(item.title, item.issuer), note: clean(item.date), body: []
   })));
   if (!sections.length) throw contentError(400, 'Elegí al menos una sección con contenido para el PDF.');
-  return { name: clean(profile.name), role: clean(profile.role), contacts: contacts(profile, options.contacts), sections };
+  return { lang: en ? 'en' : 'es-AR', name: clean(profile.name), role: clean(profile.role), contacts: contacts(profile, options.contacts), sections };
 }
 
 const ink = '#12273b';
@@ -144,7 +148,7 @@ async function renderResume(cv) {
   // Priorizar una hoja sin recortar texto ni bajar de 10 puntos.
   for (const size of [10.8, 10.4, 10]) {
     const doc = new PDFDocument({
-      size: 'A4', margin: 34, lang: 'es-AR', bufferPages: true,
+      size: 'A4', margin: 34, lang: cv.lang, bufferPages: true,
       info: { Title: 'CV - ' + cv.name, Author: cv.name }
     });
     layout(doc, cv, size);

@@ -1,3 +1,4 @@
+import { useLanguage } from '../context/Language.js';
 import React from 'react';
 import { Maximize2, Play, X } from 'lucide-react';
 import { isMediaUrl, isProjectVideo } from '../../../shared/media.mjs';
@@ -8,6 +9,7 @@ import { trackEvent } from '../services/trackingService.js';
 const compactVideos = new Map(import.meta.env?.VIDEO_PREVIEWS);
 
 export function ImagePreview({ title, sources, diploma = false, video }) {
+  const { t } = useLanguage();
   const dialog = React.useRef(null);
   const player = React.useRef(null);
   const [active, setActive] = React.useState(null);
@@ -28,12 +30,12 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
   const fail = src => setFailed(previous => [...previous, src]);
   return h('div', { className },
     ...(canPlay ? [video] : images).map((src, index) => {
-      const description = canPlay || diploma ? title : `vista de ${title}`;
-      const label = pair ? `${description} · Captura ${index + 1} de ${images.length}` : description;
+      const description = canPlay || diploma ? title : t(`vista de ${title}`, `${title} preview`);
+      const label = pair ? `${description} · ${t('Captura', 'Screenshot')} ${index + 1} ${t('de', 'of')} ${images.length}` : description;
       const poster = canPlay ? images[0] : src;
       return h('a', {
         href: src, className: canPlay ? 'preview-trigger video-trigger' : 'preview-trigger', key: src,
-        'aria-label': canPlay ? `Reproducir video de ${title}` : `Ampliar ${label}`, 'aria-haspopup': 'dialog',
+        'aria-label': canPlay ? t(`Reproducir video de ${title}`, `Play ${title} video`) : t(`Ampliar ${label}`, `Enlarge ${label}`), 'aria-haspopup': 'dialog',
         onPointerEnter: event => {
           if (canPlay && event.pointerType === 'mouse' && !navigator.connection?.saveData &&
               window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -59,7 +61,7 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
         onError: () => setHover(false), onEnded: () => setHover(false)
       }),
       canPlay
-        ? h('span', { className: 'video-play', 'aria-hidden': true }, h(Play, { size: 16, fill: 'currentColor' }), 'Ver video')
+        ? h('span', { className: 'video-play', 'aria-hidden': true }, h(Play, { size: 16, fill: 'currentColor' }), t('Ver video', 'Watch video'))
         : h('span', { className: 'preview-zoom', 'aria-hidden': true }, h(Maximize2, { size: 15 }))
       );
     }),
@@ -70,7 +72,7 @@ export function ImagePreview({ title, sources, diploma = false, video }) {
     },
     h('div', { className: 'viewer-bar' },
       h('strong', null, active?.label),
-      h('button', { type: 'button', 'aria-label': 'Cerrar vista ampliada',
+      h('button', { type: 'button', 'aria-label': t('Cerrar vista ampliada', 'Close preview'),
         onClick: () => dialog.current.close() }, h(X, { size: 22 }))
     ),
     active && (canPlay

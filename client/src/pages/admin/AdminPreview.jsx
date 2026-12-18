@@ -2,6 +2,8 @@ import React from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Home } from '../Home.jsx';
 import { LabPage } from '../LabPage.jsx';
+import { LanguageProvider } from '../../context/Language.js';
+import { inEnglish } from '../../../../shared/english.mjs';
 import { LoadingState, StatusMessage } from '../../components/ui.js';
 import { PublishButton, formatDate } from '../../components/admin/PublishButton.jsx';
 import { getDraft, getDraftPdf, getDraftCertificate } from '../../services/adminService.js';
@@ -11,6 +13,7 @@ export function AdminPreview({ lab = false }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
   // Los enlaces internos de la portada cambian el hash y pueden perder el estado de navegación.
   const origin = React.useRef(location.state);
   const [draft, setDraft] = React.useState(null);
@@ -31,9 +34,10 @@ export function AdminPreview({ lab = false }) {
         setDraft(snapshot);
         return;
       }
-      if (snapshot.content.settings?.cvUrl === '/api/cv/download') {
+      if (snapshot.content.settings?.cvUrl === '/api/cv/download' &&
+          (!en || snapshot.content.settings.cvExport?.mode === 'auto')) {
         // Los enlaces de descarga no pueden enviar el token del panel.
-        const file = await getDraftPdf(snapshot.revision);
+        const file = await getDraftPdf(snapshot.revision, en);
         if (!active) return;
         url = URL.createObjectURL(file);
         setPdfUrl(url);
@@ -62,7 +66,7 @@ export function AdminPreview({ lab = false }) {
         if (image) URL.revokeObjectURL(image);
       }
     };
-  }, [lab]);
+  }, [lab, en]);
 
   const back = () => {
     const state = origin.current;
@@ -79,9 +83,8 @@ export function AdminPreview({ lab = false }) {
   );
   if (!draft) return <main className="loading-screen"><LoadingState title="Preparando vista previa" /></main>;
 
-  const data = pdfUrl
-    ? { ...draft.content, settings: { ...draft.content.settings, cvUrl: pdfUrl } }
-    : draft.content;
+  const content = en ? inEnglish(draft.content) : draft.content;
+  const data = { ...content, settings: { ...content.settings, cvUrl: pdfUrl || (en ? '' : content.settings.cvUrl) } };
 
   return (
     <div className="preview-page">
@@ -97,7 +100,9 @@ export function AdminPreview({ lab = false }) {
         </div>
         <PublishButton draft={draft} onPublished={result => { setDraft(result); setPublished(true); }} />
       </div>
-      {lab ? <LabPage data={data} preview slug={slug} /> : <Home data={data} preview certificates={certificates} />}
+      <LanguageProvider en={en} available>
+        {lab ? <LabPage data={data} preview slug={slug} /> : <Home data={data} preview certificates={certificates} />}
+      </LanguageProvider>
     </div>
   );
 }

@@ -1,6 +1,7 @@
+import { useLanguage } from '../context/Language.js';
 import React from 'react';
 import { ArrowRight, Check, CodeXml, HeartPulse, Pause, Play, Route, Smartphone } from 'lucide-react';
-import { architectures } from '../scene/architectures.js';
+import { architectures as spanishArchitectures, englishArchitectures } from '../scene/architectures.js';
 import { posterLayer, posterUrl } from '../scene/plateArt.js';
 import { mountStack } from '../scene/mountStack.js';
 
@@ -22,10 +23,11 @@ function CircuitLines({ layers }) {
 
 const icons = { digitalcv: CodeXml, salud: HeartPulse, android: Smartphone };
 
-function ArchitecturePicker({ design, onChange }) {
+function ArchitecturePicker({ design, onChange, architectures }) {
+  const { t } = useLanguage();
   const group = React.useId();
   return (
-    <div className="architecture-picker" role="radiogroup" aria-label="Elegir arquitectura">
+    <div className="architecture-picker" role="radiogroup" aria-label={t('Elegir arquitectura', 'Choose an architecture')}>
       {architectures.map(option => {
         const Icon = icons[option.id];
         return (
@@ -41,6 +43,8 @@ function ArchitecturePicker({ design, onChange }) {
 }
 
 export function StackIllustration() {
+  const { t, en } = useLanguage();
+  const architectures = en ? englishArchitectures : spanishArchitectures;
   const figure = React.useRef(null);
   const canvas = React.useRef(null);
   const scene = React.useRef(null);
@@ -48,7 +52,7 @@ export function StackIllustration() {
   const [status, setStatus] = React.useState('initial');
   const playing = status === 'playing';
   const ready = playing || status === 'paused';
-  const label = playing ? 'Pausar animación' : 'Reanudar animación';
+  const label = playing ? t('Pausar animación', 'Pause animation') : t('Reanudar animación', 'Resume animation');
   const [design, setDesign] = React.useState(architectures[0]);
   const [selected, setSelected] = React.useState(-1);
   const [hovered, setHovered] = React.useState(-1);
@@ -65,7 +69,7 @@ export function StackIllustration() {
     scene.current = mountStack(figure.current, canvas.current, setStatus);
     return () => scene.current.dispose();
   }, []);
-  React.useEffect(() => { scene.current?.changeArchitecture(design); }, [design]);
+  React.useEffect(() => { scene.current?.changeArchitecture(spanishArchitectures.find(item => item.id === design.id)); }, [design]);
   React.useEffect(() => { scene.current?.select(pinned, active); }, [pinned, active]);
 
   function clearHover() {
@@ -104,9 +108,9 @@ export function StackIllustration() {
   }
 
   return (
-    <figure className="stack-explorer" aria-label={`Arquitectura de ${design.name}`}
+    <figure className="stack-explorer" aria-label={t(`Arquitectura de ${design.name}`, `${design.name} architecture`)}
       style={{ '--top': layers[0].light, '--middle': layers[1].light, '--bottom': layers[2].light, '--top-ink': layers[0].ink }}>
-      <ArchitecturePicker design={design} onChange={option => { reset(); setDesign(option); }} />
+      <ArchitecturePicker architectures={architectures} design={design} onChange={option => { reset(); setDesign(option); }} />
       <div ref={figure} className="stack-figure">
         <div className="stack-art" aria-hidden="true" role="presentation">
           <CircuitLines layers={layers} />
@@ -161,7 +165,7 @@ export function StackIllustration() {
           clearHover();
           setStep(last ? -1 : step + 1);
         }}>
-          {step < 0 ? 'Ver recorrido' : last ? 'Finalizar' : 'Siguiente'}
+          {step < 0 ? t('Ver recorrido', 'Walk through') : last ? t('Finalizar', 'Finish') : t('Siguiente', 'Next')}
           <ActionIcon size={17} aria-hidden="true" />
         </button>
       </figcaption>

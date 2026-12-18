@@ -91,8 +91,9 @@ router.put('/draft', requireAuth, uploadCv, async (req, res) => {
 });
 
 router.get('/draft/cv', requireAuth, async (req, res) => {
-  const file = await readPdf(Number(req.query.revision));
-  await sendPdf(res, file, 'CV-borrador.pdf');
+  const en = req.query.lang === 'en';
+  const file = await readPdf(Number(req.query.revision), en);
+  await sendPdf(res, file, en ? 'CV-draft-EN.pdf' : 'CV-borrador.pdf');
 });
 
 router.post('/draft/certificates', requireAuth, uploadCertificate, async (req, res) => {

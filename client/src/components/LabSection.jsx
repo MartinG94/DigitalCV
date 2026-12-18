@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight, ArrowUpRight, CodeXml, Moon, Sun } from 'lucide-react';
 import { SkillBadge } from './ui.js';
+import { useLanguage } from '../context/Language.js';
+import { languagePath } from '../../../shared/english.mjs';
 import { labPath } from '../../../shared/experiments.mjs';
 import '../lab.css';
 
@@ -38,10 +40,11 @@ export function LabTags({ items = [] }) {
 }
 
 export function LabCards({ experiments, preview, Heading = 'h2' }) {
+  const { en } = useLanguage();
   return (
     <div className="lab-grid">
       {experiments.map(item => (
-        <a className="lab-card" key={item.slug} href={labPath(item.slug, preview)}>
+        <a className="lab-card" key={item.slug} href={languagePath(labPath(item.slug), en, preview)}>
           <div className={'lab-cover lab-' + (item.demo || 'code')}><LabArt demo={item.demo} /></div>
           <div className="lab-card-copy">
             <Heading>{item.title}<ArrowUpRight size={23} aria-hidden="true" /></Heading>
@@ -55,13 +58,14 @@ export function LabCards({ experiments, preview, Heading = 'h2' }) {
 }
 
 export function LabSection({ experiments, preview }) {
+  const { t, en } = useLanguage();
   return (
     <section id="lab" className="cv-section" aria-labelledby="lab-title">
       <div className="wrap">
-        <h2 className="cv-heading" id="lab-title">Laboratorio tecnológico</h2>
+        <h2 className="cv-heading" id="lab-title">{t('Laboratorio tecnológico', 'Technology lab')}</h2>
         <LabCards experiments={experiments.slice(0, 2)} preview={preview} Heading="h3" />
-        <a className="social-link lab-all" href={labPath('', preview)}>
-          Ver el laboratorio <ArrowRight size={18} aria-hidden="true" />
+        <a className="social-link lab-all" href={languagePath(labPath(), en, preview)}>
+          {t('Ver el laboratorio', 'Explore the lab')} <ArrowRight size={18} aria-hidden="true" />
         </a>
       </div>
     </section>

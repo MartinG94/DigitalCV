@@ -71,7 +71,10 @@ test('la función de Vercel protege las credenciales y comparte el cliente entre
   const { revision, content } = await draft.json();
   assert.equal((await post('/api/admin/publish', { revision }, headers)).status, 200);
   const cv = await get('/api/cv');
-  assert.deepEqual(await cv.json(), content);
+  const { english, ...spanish } = content;
+  assert.equal(english.enabled, false);
+  assert.deepEqual(await cv.json(), spanish);
+  assert.equal((await get('/api/english')).status, 404);
   const landing = await get('/');
   assert.equal(landing.status, 200);
   assert.match(landing.headers.get('content-type'), /text\/html/);

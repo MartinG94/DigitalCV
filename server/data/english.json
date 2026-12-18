@@ -1,0 +1,281 @@
+{
+  "enabled": false,
+  "entries": [
+    {
+      "source": "DigitalCV",
+      "text": "DigitalCV"
+    },
+    {
+      "source": "Desarrollo aplicaciones web y sistemas de gestión, desde la interfaz hasta la base de datos.",
+      "text": "I build web applications and business systems, from the interface to the database."
+    },
+    {
+      "source": "Trabajo en el análisis, desarrollo y mantenimiento de sistemas de gestión. Me interesa entender cómo se organiza el trabajo y traducirlo en aplicaciones web fáciles de usar y de mantener.",
+      "text": "I analyze, develop and maintain business systems. I study how teams work and use that understanding to build web applications that are easy to use and maintain."
+    },
+    {
+      "source": "Escuchando propuestas",
+      "text": "Open to opportunities"
+    },
+    {
+      "source": "Contactar",
+      "text": "Get in touch"
+    },
+    {
+      "source": "Analista Programador de Sistemas",
+      "text": "Systems Programmer Analyst"
+    },
+    {
+      "source": "CV interactivo para compartir con recruiters y mostrar experiencia, habilidades y proyectos.",
+      "text": "An interactive CV for recruiters featuring experience, skills and projects."
+    },
+    {
+      "source": "Perfil orientado al análisis, desarrollo y mantenimiento de soluciones web y sistemas de gestión. Experiencia de ejemplo para completar con datos reales: trabajo con tecnologías Microsoft, JavaScript y bases de datos relacionales, con foco en código mantenible, resolución de problemas y mejora continua.",
+      "text": "Sample profile for a software developer who analyzes, develops and maintains web applications and business systems using Microsoft technologies, JavaScript and relational databases."
+    },
+    {
+      "source": "Fecha de inicio - Actualidad / Completar",
+      "text": "Start date – Present"
+    },
+    {
+      "source": "Participación en análisis, desarrollo, mantenimiento y soporte de aplicaciones web y sistemas internos.",
+      "text": "Analyzed, developed, maintained and supported web applications and internal systems."
+    },
+    {
+      "source": "Desarrollo y mantenimiento de funcionalidades con ASP.NET, VB.NET, JavaScript, jQuery y AJAX.",
+      "text": "Developed and maintained features using ASP.NET, VB.NET, JavaScript, jQuery and AJAX."
+    },
+    {
+      "source": "Diseño y optimización de consultas en Oracle SQL para reportes y procesos de negocio.",
+      "text": "Designed and optimized Oracle SQL queries for reports and business processes."
+    },
+    {
+      "source": "Corrección de incidencias, documentación técnica y colaboración con usuarios internos o equipos funcionales.",
+      "text": "Fixed bugs, wrote technical documentation and worked with users and business teams."
+    },
+    {
+      "source": "Desarrollador Web",
+      "text": "Web Developer"
+    },
+    {
+      "source": "Completar período",
+      "text": "Add dates"
+    },
+    {
+      "source": "Construcción de aplicaciones web y prototipos con tecnologías modernas para practicar arquitectura cliente-servidor.",
+      "text": "Built web applications and prototypes to explore client-server architectures."
+    },
+    {
+      "source": "Creación de APIs REST con Node.js y Express usando datos JSON locales.",
+      "text": "Built REST APIs with Node.js and Express using local JSON files."
+    },
+    {
+      "source": "Implementación de interfaces dinámicas con React y CSS responsive.",
+      "text": "Built dynamic interfaces in React with responsive CSS."
+    },
+    {
+      "source": "Organización del código en componentes reutilizables y servicios de consumo de datos.",
+      "text": "Organized reusable components and data services."
+    },
+    {
+      "source": "En desarrollo",
+      "text": "In development"
+    },
+    {
+      "source": "Un portfolio con un editor privado para preparar el CV, revisar los cambios y publicar todas las secciones y el PDF en una sola operación.",
+      "text": "A portfolio with a private editor for preparing a CV, reviewing changes and publishing all sections and the PDF together."
+    },
+    {
+      "source": "Necesitaba actualizar el portfolio sin exponer cambios a medio terminar.",
+      "text": "I needed to update the portfolio while keeping unfinished changes private."
+    },
+    {
+      "source": "Guardar una edición y hacerla pública son dos decisiones distintas.",
+      "text": "Saving edits and publishing them are separate decisions."
+    },
+    {
+      "source": "Separé el borrador de la versión pública y reutilicé la portada para previsualizar el contenido.",
+      "text": "I kept the draft separate from the published version and reused the home page components for the preview."
+    },
+    {
+      "source": "Puedo revisar varias secciones y publicarlas juntas.",
+      "text": "I can review several sections and publish them together."
+    },
+    {
+      "source": "Las pruebas verifican que la API pública mantenga la versión anterior hasta publicar.",
+      "text": "Tests verify that the public API keeps serving the previous version until publication."
+    },
+    {
+      "source": "Borrador",
+      "text": "Draft"
+    },
+    {
+      "source": "Vista previa",
+      "text": "Preview"
+    },
+    {
+      "source": "Publicación",
+      "text": "Publication"
+    },
+    {
+      "source": "A completar",
+      "text": "Planned"
+    },
+    {
+      "source": "Proyecto placeholder para documentar una solución de gestión con autenticación, ABM de entidades, reportes y consultas SQL.",
+      "text": "Sample management app with authentication, record management, reports and SQL queries."
+    },
+    {
+      "source": "En pausa",
+      "text": "On hold"
+    },
+    {
+      "source": "API de ejemplo para practicar endpoints, organización de rutas y separación entre datos, servicios y presentación.",
+      "text": "Sample API for practicing route design and separating data, services and presentation."
+    },
+    {
+      "source": "Completar fechas",
+      "text": "Add dates"
+    },
+    {
+      "source": "Formación orientada a análisis de sistemas, programación, bases de datos, desarrollo web y buenas prácticas de ingeniería de software.",
+      "text": "Coursework in systems analysis, programming, databases and software engineering practices."
+    },
+    {
+      "source": "Actualización en desarrollo web y bases de datos",
+      "text": "Web development and database training"
+    },
+    {
+      "source": "Capacitaciones complementarias en JavaScript, React, Node.js, SQL y herramientas de desarrollo.",
+      "text": "Additional training in JavaScript, React, Node.js, SQL and development tools."
+    },
+    {
+      "source": "Backend",
+      "text": "Backend"
+    },
+    {
+      "source": "APIs REST",
+      "text": "REST APIs"
+    },
+    {
+      "source": "Frontend",
+      "text": "Frontend"
+    },
+    {
+      "source": "Bases de datos",
+      "text": "Databases"
+    },
+    {
+      "source": "Modelado relacional",
+      "text": "Relational modeling"
+    },
+    {
+      "source": "Consultas",
+      "text": "Queries"
+    },
+    {
+      "source": "Reportes",
+      "text": "Reports"
+    },
+    {
+      "source": "Herramientas y prácticas",
+      "text": "Tools and practices"
+    },
+    {
+      "source": "Documentación técnica",
+      "text": "Technical documentation"
+    },
+    {
+      "source": "Trabajo colaborativo",
+      "text": "Teamwork"
+    },
+    {
+      "source": "Formación como Analista Programador de Sistemas",
+      "text": "Systems programming and analysis training"
+    },
+    {
+      "source": "Completar fecha",
+      "text": "Add date"
+    },
+    {
+      "source": "Hito académico orientado al desarrollo de software, análisis de requerimientos y bases de datos.",
+      "text": "Academic milestone in software development, requirements analysis and databases."
+    },
+    {
+      "source": "Certificación / curso técnico a completar",
+      "text": "Technical course or certification"
+    },
+    {
+      "source": "Espacio reservado para certificaciones relevantes en tecnologías web, SQL, React, Node.js o herramientas profesionales.",
+      "text": "Add relevant web development, SQL, React, Node.js or professional tools certifications."
+    },
+    {
+      "source": "Arquitecturas en 3D",
+      "text": "3D software architectures"
+    },
+    {
+      "source": "Seguí una operación desde la interfaz hasta los datos. Compará cómo se guarda un borrador en DigitalCV, se reserva un turno o se registra una toma en Android.",
+      "text": "Follow a request from the interface to the database. Compare saving a DigitalCV draft, booking a healthcare appointment and logging a feeding in an Android app."
+    },
+    {
+      "source": "Quería mostrar qué hace cada capa de una aplicación cuando alguien realiza una tarea concreta. Para probarlo, elegí una arquitectura y pulsá «Ver recorrido». Con «Siguiente» podés seguir la operación paso a paso. También podés seleccionar cualquier capa para inspeccionarla.\n\nEn DigitalCV, React reúne los cambios del editor. Express comprueba el contenido y la revisión recibida. Turso guarda el borrador sin modificar la versión pública. El ejemplo de salud ilustra una reserva de turno con datos ficticios. En Android, el registro puede guardarse en el dispositivo.\n\nSeparé los datos de cada arquitectura de la escena de Three.js. Las etiquetas, las texturas y la ilustración de respaldo comparten la misma descripción de las capas. Así, al cambiar de ejemplo se actualizan juntas. Si el navegador no puede dibujar la escena 3D, la ilustración conserva el recorrido.",
+      "text": "I wanted to show what each layer of an application does during a specific task. Pick an architecture and select “Walk through.” Use “Next” to follow the request step by step, or select any layer to inspect it.\n\nIn DigitalCV, React collects the changes you make in the editor. Express checks the content and the revision number. Turso saves the draft while the published version stays online. The healthcare example uses fictional data to illustrate booking an appointment. In the Android example, the app saves a feeding directly on the device.\n\nI keep the architecture definitions separate from the Three.js scene. The labels, textures and fallback illustration all use the same layer definitions, so they update together when you switch examples. The walkthrough still works if the browser cannot render the 3D scene."
+    },
+    {
+      "source": "const [design, setDesign] = React.useState(architectures[0]);\nconst [selected, setSelected] = React.useState(-1);\n\n// La escena y las etiquetas usan las mismas capas.\nconst { layers } = design;\nReact.useEffect(() => {\n  scene.current?.changeArchitecture(design);\n}, [design]);",
+      "text": "const [design, setDesign] = React.useState(architectures[0]);\nconst [selected, setSelected] = React.useState(-1);\n\n// The scene and its labels share the same layers.\nconst { layers } = design;\nReact.useEffect(() => {\n  scene.current?.changeArchitecture(design);\n}, [design]);"
+    },
+    {
+      "source": "Transición circular de tema",
+      "text": "Circular theme transition"
+    },
+    {
+      "source": "Cambiá entre modo claro y oscuro desde distintos puntos de la pantalla y observá cómo el círculo llega siempre a la esquina más lejana.",
+      "text": "Switch between light and dark mode from different points in the panel. Watch how the circle reaches the farthest corner of the screen."
+    },
+    {
+      "source": "En el portfolio, el cambio de tema empieza en el botón que lo activa. Para probar qué pasa cuando cambia el origen, hacé clic cerca del centro del recuadro y después en uno de sus extremos. Si usás el teclado, la transición comienza en el centro del botón.\n\nEl radio necesario depende de la posición del clic y del tamaño de la ventana. Primero calculo la mayor distancia horizontal y la mayor distancia vertical hasta los bordes. Con Math.hypot obtengo la diagonal hasta la esquina más alejada.\n\nLa API View Transitions captura el estado anterior y el nuevo. Una máscara circular revela el tema elegido y React actualiza el ícono. Durante el barrido, Three.js conserva el último fotograma. Así el navegador puede dedicar los recursos gráficos al círculo y después retomar la escena desde la misma posición.\n\nSi el navegador no admite esta API o tenés activada la preferencia de reducir el movimiento, los colores cambian de inmediato.",
+      "text": "In the portfolio, the transition starts at the theme button. To try different starting points, click near the center of the panel and then near one of its edges. If you use the keyboard, the transition starts at the center of the button.\n\nThe radius depends on the click position and the size of the viewport. I find the longest horizontal and vertical distances from the click to the edges. Math.hypot gives me the diagonal distance to the farthest corner.\n\nThe View Transitions API captures both states. A circular mask reveals the new theme as React updates the icon. Three.js holds the last frame during the transition so the browser can draw the circle smoothly. The scene then resumes from the same position.\n\nIf the browser does not support this API or you prefer reduced motion, the colors change immediately."
+    },
+    {
+      "source": "Empresa / Organización a completar",
+      "text": "Company or organization"
+    },
+    {
+      "source": "Argentina / Remoto",
+      "text": "Argentina / Remote"
+    },
+    {
+      "source": "Proyecto académico / freelance a completar",
+      "text": "Academic or freelance project"
+    },
+    {
+      "source": "Institución educativa a completar",
+      "text": "Educational institution"
+    },
+    {
+      "source": "Cursos / capacitaciones a completar",
+      "text": "Additional training"
+    },
+    {
+      "source": "Online / Argentina",
+      "text": "Online / Argentina"
+    },
+    {
+      "source": "Institución a completar",
+      "text": "Institution"
+    },
+    {
+      "source": "Plataforma o institución a completar",
+      "text": "Platform or institution"
+    },
+    {
+      "source": "Sistema de gestión web",
+      "text": "Web management system"
+    },
+    {
+      "source": "API REST de práctica",
+      "text": "REST API practice project"
+    }
+  ]
+}

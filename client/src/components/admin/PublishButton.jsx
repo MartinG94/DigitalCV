@@ -1,6 +1,7 @@
 import React from 'react';
 import { StatusMessage } from '../ui.js';
 import { publishDraft } from '../../services/adminService.js';
+import { publicationError } from '../../../../shared/english.mjs';
 
 export const resourceLabels = {
   profile: 'Perfil',
@@ -10,6 +11,7 @@ export const resourceLabels = {
   projects: 'Proyectos',
   experiments: 'Laboratorio',
   achievements: 'Logros',
+  english: 'Inglés',
   settings: 'Configuración'
 };
 
@@ -26,6 +28,7 @@ export function PublishButton({ draft, disabled, onPublished }) {
   const [publishing, setPublishing] = React.useState(false);
   const [error, setError] = React.useState('');
   const pending = draft.changedResources;
+  const issue = publicationError(draft.content);
   const diplomas = draft.content.achievements?.filter(item => item.certificateId) || [];
 
   async function confirm() {
@@ -56,17 +59,17 @@ export function PublishButton({ draft, disabled, onPublished }) {
           <strong>{draft.hasPublished ? 'Secciones con cambios' : 'Primera publicación'}</strong>
           <p>{sectionNames(pending)}</p>
           {draft.content.settings?.cvUrl && <small>{draft.content.settings.cvExport?.mode === 'auto'
-            ? 'Cualquiera podrá descargar el CV generado con los datos elegidos.'
+            ? draft.content.english?.enabled ? 'El CV se podrá descargar en español e inglés.' : 'Cualquiera podrá descargar el CV generado con los datos elegidos.'
             : 'Incluye el CV en PDF.'}</small>}
           {diplomas.map((item, index) => (
             <small key={index}>El PDF de «{item.title}» será público.</small>
           ))}
         </div>
-        <StatusMessage tone="danger">{error}</StatusMessage>
+        <StatusMessage tone="danger">{issue || error}</StatusMessage>
         <div className="publish-actions">
           <button type="button" className="btn btn-outline" disabled={publishing}
             onClick={() => dialog.current.close()}>Cancelar</button>
-          <button type="button" className="btn" disabled={publishing} onClick={confirm}>
+          <button type="button" className="btn" disabled={Boolean(issue) || publishing} onClick={confirm}>
             {publishing ? 'Publicando…' : 'Confirmar publicación'}
           </button>
         </div>

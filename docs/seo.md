@@ -6,7 +6,13 @@ El objetivo es que una persona que busca un analista de sistemas con experiencia
 
 1. Abrí la [portada](https://martinguillen.vercel.app/) sin JavaScript. Comprobá que se lean la experiencia, los proyectos y los logros y que los enlaces funcionen. Los borradores y el detalle de las materias deben permanecer privados.
 2. Revisá el título y la descripción en el código fuente. Se editan en **Configuración** mediante el título del sitio y el subtítulo de portada. El [perfil estructurado](https://developers.google.com/search/docs/appearance/structured-data/profile-page?hl=es) debe coincidir con el perfil visible.
-3. Conservá la etiqueta de verificación en `client/src/entry-server.jsx` y el archivo de Google de `client/static/`. La propiedad en Search Console usa el prefijo completo con HTTPS. Revisá el [mapa del sitio](https://martinguillen.vercel.app/sitemap.xml) y usá la [inspección de URLs](https://support.google.com/webmasters/answer/9012289?hl=es) para comprobar la indexación y la URL canónica elegida. El mapa se genera con la portada, el índice `/lab` y las URL de los experimentos publicados y visibles. Si no hay ninguno visible, solo incluye la portada.
+3. Conservá la etiqueta de verificación en `client/src/entry-server.jsx` y el archivo de Google de `client/static/`. La propiedad en Search Console usa el prefijo completo con HTTPS. Revisá el [mapa del sitio](https://martinguillen.vercel.app/sitemap.xml) y usá la [inspección de URLs](https://support.google.com/webmasters/answer/9012289?hl=es) para comprobar la indexación y la URL canónica elegida. El mapa incluye la portada y, si hay experimentos visibles, el índice del laboratorio y cada ficha. Aparecen las URL de ambos idiomas cuando está publicado el inglés.
+
+## Idiomas y páginas equivalentes
+
+La [portada](https://martinguillen.vercel.app/) y su [versión en inglés](https://martinguillen.vercel.app/en) tienen URL canónicas distintas. Lo mismo ocurre con `/lab`, `/en/lab` y cada experimento. Cada página declara enlaces `hreflang` recíprocos para `es` y `en`. El valor `x-default` apunta a la versión en español. La configuración sigue la [guía de versiones localizadas de Google](https://developers.google.com/search/docs/specialty/international/localized-versions).
+
+Revisá el título y el subtítulo de la portada en **Contenido → Inglés** y el título y resumen de cada experimento. Al publicar, comprobá las dos URL en Search Console. El sitemap facilita el descubrimiento. La indexación depende de Google.
 
 ## Experiencia y proyectos de salud
 

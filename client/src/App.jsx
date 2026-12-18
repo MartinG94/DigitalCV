@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { h, LoadingState } from './components/ui.js';
 import { Home } from './pages/Home.jsx';
+import { LanguageProvider } from './context/Language.js';
 import { LabPage } from './pages/LabPage.jsx';
 import { getCvData } from './services/api.js';
 import { observePortfolio } from './services/interestTracking.js';
@@ -20,6 +21,8 @@ export function App({ initialData }) {
     null,
     h(Route, { path: '/', element: h(HomeRoute, { initialData }) }),
     h(Route, { path: '/lab/:slug?', element: h(HomeRoute, { initialData, lab: true }) }),
+    h(Route, { path: '/en', element: h(HomeRoute, { initialData, en: true }) }),
+    h(Route, { path: '/en/lab/:slug?', element: h(HomeRoute, { initialData, en: true, lab: true }) }),
     h(Route, { path: '/admin/*', element: h(React.Suspense, {
       fallback: h('main', { className: 'loading-screen' }, h(LoadingState, { title: 'Cargando panel' }))
     }, h(AdminRoutes)) }),
@@ -27,7 +30,7 @@ export function App({ initialData }) {
   );
 }
 
-function HomeRoute({ initialData, lab }) {
+function HomeRoute({ initialData, lab, en = false }) {
   const { slug } = useParams();
   const [state, setState] = React.useState(initialData
     ? { status: 'success', data: initialData, error: null }
@@ -37,7 +40,7 @@ function HomeRoute({ initialData, lab }) {
     let isMounted = true;
 
     // Vite en desarrollo y la demo también funcionan sin renderizado del servidor.
-    const dataRequest = initialData ? Promise.resolve(initialData) : getCvData();
+    const dataRequest = initialData ? Promise.resolve(initialData) : getCvData(en);
     dataRequest
       .then((data) => {
         if (!isMounted) return;
@@ -50,7 +53,7 @@ function HomeRoute({ initialData, lab }) {
     return () => {
       isMounted = false;
     };
-  }, [initialData]);
+  }, [initialData, en]);
 
   React.useEffect(() => {
     if (state.status !== 'success' || lab) return;
@@ -63,6 +66,8 @@ function HomeRoute({ initialData, lab }) {
   }, [state.status, state.data, lab]);
 
   if (state.error?.status === 404) {
+    if (en) return h('main', { className: 'loading-screen', lang: 'en' },
+      h('h1', null, 'English version unavailable'), h('a', { href: '/', lang: 'es' }, 'Español'));
     return h('main', { className: 'loading-screen' },
       h('h1', null, 'CV en preparación'),
       h('p', null, 'Pronto vas a poder consultar el perfil completo.')
@@ -73,7 +78,8 @@ function HomeRoute({ initialData, lab }) {
     return h(
       'main',
       { className: 'loading-screen' },
-      h(LoadingState, { title: 'Cargando DigitalCV', message: 'Consultando perfil, proyectos y datos de contacto.' })
+      h(LoadingState, en ? { title: 'Loading DigitalCV', message: 'Loading portfolio…' }
+        : { title: 'Cargando DigitalCV', message: 'Consultando perfil, proyectos y datos de contacto.' })
     );
   }
 
@@ -81,11 +87,12 @@ function HomeRoute({ initialData, lab }) {
     return h(
       'main',
       { className: 'loading-screen error-screen' },
-      h('h1', null, 'No se pudo cargar el CV'),
-      h('p', null, 'No pudimos consultar el perfil. Volvé a intentarlo en unos minutos.'),
-      h('button', { className: 'btn', type: 'button', onClick: () => window.location.reload() }, 'Reintentar')
+      h('h1', null, en ? 'Unable to load the portfolio' : 'No se pudo cargar el CV'),
+      h('p', null, en ? 'Please try again in a few minutes.' : 'No pudimos consultar el perfil. Volvé a intentarlo en unos minutos.'),
+      h('button', { className: 'btn', type: 'button', onClick: () => window.location.reload() }, en ? 'Retry' : 'Reintentar')
     );
   }
 
-  return lab ? h(LabPage, { data: state.data, slug }) : h(Home, { data: state.data });
+  return h(LanguageProvider, { en, available: state.data.hasEnglish },
+    lab ? h(LabPage, { data: state.data, slug }) : h(Home, { data: state.data }));
 }

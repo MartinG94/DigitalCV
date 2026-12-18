@@ -14,7 +14,7 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', {
 });
 
 function eventText(event) {
-  if (event.section === 'lab' && event.type === 'page_view' && event.path?.startsWith('/lab')) return ['Laboratorio', event.label];
+  if (event.section === 'lab' && event.type === 'page_view' && /^\/(?:en\/)?lab(?:\/|$)/.test(event.path)) return ['Laboratorio', event.label];
   if (event.type === 'video_play') return ['Video', event.label.slice(8) + ' · ' + event.progress + ' % visto'];
   if (event.type === 'project_view') return ['Vista de ficha', event.label.slice(8)];
   if (event.type === 'page_view') return [event.section && event.section !== 'home' ? 'Sección' : 'Visita', display(event.section) || 'Portada'];

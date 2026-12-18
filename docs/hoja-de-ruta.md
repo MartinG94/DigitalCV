@@ -85,4 +85,4 @@ Martín eligió Vercel para el sitio y Turso para toda la persistencia. El [proc
 | 5 | [Habilidades interactivas](../README.md#habilidades-interactivas) | Implementada |
 | 6 | [Dashboard avanzado](../README.md#métricas-de-interés) | Implementada |
 | 7 | [Laboratorio tecnológico](../README.md#laboratorio-tecnológico) | Implementada |
-| 8 | Internacionalización y SEO | Pendiente |
+| 8 | [Internacionalización y SEO](../README.md#versión-en-inglés) | Implementada |

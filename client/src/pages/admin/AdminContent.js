@@ -6,6 +6,7 @@ import { getDraft, saveDraft } from '../../services/adminService.js';
 import { DraftToolbar } from '../../components/admin/DraftToolbar.jsx';
 import { CvExportEditor } from '../../components/admin/CvExportEditor.jsx';
 import { LabEditor } from '../../components/admin/LabEditor.jsx';
+import { EnglishEditor } from '../../components/admin/EnglishEditor.jsx';
 import { experimentErrors, labPath } from '../../../../shared/experiments.mjs';
 import { exportError, exportOptions } from '../../../../shared/cvExport.mjs';
 import { ProjectLayoutEditor } from '../../components/admin/ProjectLayoutEditor.jsx';
@@ -17,6 +18,7 @@ import { mediaErrors } from '../../../../shared/media.mjs';
 import { caseErrors, caseFields, caseTextLimit, stepLimit } from '../../../../shared/caseStudy.mjs';
 
 const resourceHelp = {
+  english: 'Revisá la versión en inglés de la portada, los casos y el laboratorio. El CV automático usa estas mismas traducciones.',
   profile: 'Editá tus datos principales. Los textos de presentación y los enlaces se editan en Configuración.',
   experience: 'Roles laborales, responsabilidades y tecnologías usadas.',
   education: 'Elegí un programa para marcar las materias aprobadas, regularizadas o pendientes de cursar. Los cursos pueden quedar sin plan.',
@@ -182,6 +184,7 @@ function isEmptyObject(value) {
 }
 
 function validateResource(resource, payload) {
+  if (resource === 'english') return {};
   if (resource === 'experiments') return experimentErrors(payload);
   const errors = {};
   const required = requiredFields[resource] || [];
@@ -480,7 +483,7 @@ export function AdminContent({ initialResource = 'profile' }) {
   const location = useLocation();
   const navigate = useNavigate();
   const dirty = useOutletContext();
-  const returned = location.state?.section;
+  const returned = location.state?.section ?? new URLSearchParams(location.search).get('section');
   const [active, setActive] = React.useState(Object.hasOwn(resourceLabels, returned) ? returned : initialResource);
   const [draft, setDraft] = React.useState(null);
   const [data, setData] = React.useState(null);
@@ -585,7 +588,8 @@ export function AdminContent({ initialResource = 'profile' }) {
   }
 
   function preview(slug) {
-    const route = active === 'experiments' ? labPath(slug, true) : '/admin/preview';
+    const route = active === 'experiments' ? labPath(slug, true)
+      : active === 'english' ? '/admin/preview?lang=en' : '/admin/preview';
     navigate(route, { state: { from: location.pathname, section: active } });
   }
 
@@ -639,7 +643,13 @@ export function AdminContent({ initialResource = 'profile' }) {
         file,
         onChange: selected => { setFile(selected); setErrors({}); setMessage(null); }
       })),
-      active === 'experiments' ? h(LabEditor, {
+      active === 'english' ? h(EnglishEditor, {
+        data,
+        onChange: english => {
+          setData(current => ({ ...current, english }));
+          setMessage(null);
+        }
+      }) : active === 'experiments' ? h(LabEditor, {
         items: data.experiments, errors, dirty: hasChanges, onPreview: preview,
         onChange: experiments => {
           setData(current => ({ ...current, experiments }));

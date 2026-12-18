@@ -77,7 +77,7 @@ La aplicación histórica `DigitalCV/` se instala por separado con `npm ci --pre
 
 ### Probar el diseño con ejemplos
 
-Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los ocho JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
+Después de instalar las dependencias, ejecutá `npm run demo` desde la raíz y abrí la dirección `http://127.0.0.1` con el puerto indicado en la terminal. Para cerrar la demo, presioná Ctrl+C. La [demo local](scripts/previewPortfolio.js) usa los nueve JSON de ejemplo, sin panel, descarga de PDF ni registro de métricas. El borrador y la publicación real se consultan desde la aplicación habitual.
 
 La portada y la vista previa comparten el [mismo diseño](client/src/pages/Home.jsx). Cada proyecto puede ocupar una o dos columnas. Los títulos y las fichas se animan cada vez que vuelven a entrar en pantalla, tanto al bajar como al subir. Al navegar con el teclado, el bloque que recibe el foco se muestra de inmediato.
 
@@ -125,7 +125,7 @@ Antes de iniciar el panel por primera vez, ejecutá desde la raíz el [importado
 npm run migrate:json
 ```
 
-El comando inicializa las tablas y carga los ocho JSON de `server/data` como borrador privado. Los eventos locales de `server/data/analytics/events.json` también se importan si existen. Hasta la primera publicación, el visitante ve «CV en preparación». El importador solo lee estos archivos. Si tenés datos en una base anterior, respaldalos y exportalos antes de cambiar de servicio. Los PDF se adjuntan desde el panel.
+El comando inicializa las tablas y carga los nueve JSON de `server/data` como borrador privado. Los eventos locales de `server/data/analytics/events.json` también se importan si existen. Hasta la primera publicación, el visitante ve «CV en preparación». El importador solo lee estos archivos. Si tenés datos en una base anterior, respaldalos y exportalos antes de cambiar de servicio. Los PDF se adjuntan desde el panel.
 
 Repetir la importación respeta las ediciones y agrega recursos y eventos faltantes. `npm run migrate:json -- --force` reemplaza el contenido del borrador con los JSON y actualiza los eventos coincidentes. Conserva el PDF administrado y la publicación vigente.
 
@@ -182,6 +182,16 @@ http://localhost:3000
 http://localhost:3000/admin/login
 ```
 
+## Versión en inglés
+
+La [portada en inglés](https://martinguillen.vercel.app/en) y el [laboratorio](https://martinguillen.vercel.app/en/lab) usan el prefijo `/en`. El enlace ES o EN conserva la sección o el experimento. Cada URL entrega HTML en su idioma, con título, descripción, enlaces de idioma y datos estructurados. Consultá la [guía SEO](docs/seo.md) para verificarlos.
+
+En [Contenido → Inglés](https://martinguillen.vercel.app/admin/content?section=english), activá la versión, revisá los textos y guardá el borrador. Seleccioná **Vista previa** desde esa pestaña para abrir la versión en inglés. Los nombres propios y las etiquetas se mantienen si dejás sus traducciones opcionales vacías. Los textos idénticos comparten traducción. Si editás el original, usá **Solo pendientes** para encontrar lo que debés actualizar.
+
+Podés guardar un borrador parcial. Con inglés activo, la publicación necesita todos los textos obligatorios. Si desactivás esa versión y publicás, las rutas en inglés dejan de estar disponibles y el glosario se conserva en el panel. Las bases existentes empiezan con inglés desactivado. La demo local permite probar ambos idiomas.
+
+El PDF automático en inglés usa las mismas secciones y contactos seleccionados para español. Se genera desde la versión solicitada y el servidor reutiliza la última descarga pública en memoria si coincide su contenido. Los adjuntos originales se conservan. El modo de PDF manual solo ofrece la descarga de la portada en español.
+
 ## Laboratorio tecnológico
 
 En [Laboratorio](https://martinguillen.vercel.app/admin/lab) podés agregar, editar, reordenar y quitar experimentos. Completá el título, la dirección, el resumen y la explicación. Se sugiere una dirección al salir del título. Conservá esa dirección si ya compartiste el enlace, porque una modificación deja sin efecto la URL anterior.
@@ -197,6 +207,8 @@ La portada muestra las dos primeras fichas visibles. [El índice](https://martin
 La portada pide una única versión. Las rutas por sección siguen disponibles y leen esa misma publicación. Las consultas de contenido responden `404` hasta la primera publicación.
 
 - `GET /api/cv`
+- `GET /api/cv?lang=en` devuelve la versión en inglés publicada. Las rutas por sección admiten el mismo parámetro. El glosario queda en el panel privado.
+- `GET /api/cv/download?lang=en` descarga el CV automático en inglés cuando está habilitado.
 - `GET /api/profile`
 - `GET /api/experience`
 - `GET /api/education`

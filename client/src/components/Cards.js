@@ -1,3 +1,4 @@
+import { useLanguage } from '../context/Language.js';
 import { ArrowUpRight } from 'lucide-react';
 import { ImagePreview } from './ImagePreview.js';
 import { CaseStudy } from './CaseStudy.js';
@@ -71,9 +72,10 @@ export function EducationCard({ item: entry }) {
 }
 
 export function ProjectCard({ project, columns, id }) {
+  const { t } = useLanguage();
   const links = [
     [project.githubUrl, 'GitHub', 'github'],
-    [project.demoUrl, 'Ver demo', 'project-demo']
+    [project.demoUrl, t('Ver demo', 'View demo'), 'project-demo']
   ].filter(([url]) => url);
 
   return h('article', { className: columns === 2 ? 'work-item work-item-wide' : 'work-item', id, tabIndex: -1 },
@@ -99,6 +101,7 @@ export function ProjectCard({ project, columns, id }) {
 }
 
 export function AchievementCard({ item, certificates, children }) {
+  const { t } = useLanguage();
   const { certificateId } = item;
   const path = isCertificateId(certificateId) && `/api/certificates/${certificateId}`;
   const file = path && (certificates ? certificates.get(certificateId) : {
@@ -114,8 +117,8 @@ export function AchievementCard({ item, certificates, children }) {
           item.description && h('p', null, item.description),
           h('a', {
             className: 'social-link certificate-link', href: file.pdf, target: '_blank', rel: 'noopener noreferrer',
-            'aria-label': `Ver diploma (PDF) de ${item.title} en otra pestaña`
-          }, 'Ver diploma (PDF)', h(ArrowUpRight, { size: 17, 'aria-hidden': true }))
+            'aria-label': t(`Ver diploma (PDF) de ${item.title} en otra pestaña`, `Open ${item.title} diploma in a new tab (PDF in Spanish)`)
+          }, t('Ver diploma (PDF)', 'View diploma (PDF in Spanish)'), h(ArrowUpRight, { size: 17, 'aria-hidden': true }))
         ),
         h(ImagePreview, { key: file.image, title: item.title, sources: [file.image], diploma: true })
       ) : item.description && h('p', null, item.description)

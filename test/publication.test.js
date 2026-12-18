@@ -44,6 +44,8 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     return body;
   };
   const publicPdf = '/api/cv/download';
+  // Las traducciones del editor nunca forman parte de la respuesta completa.
+  const withoutDictionary = ({ english, ...content }) => content;
   const legacyPdf = '/uploads/cv/cv.pdf';
   const firstPdf = '%PDF-1.4\nA\n%%EOF';
   const secondPdf = '%PDF-1.4\nB\n%%EOF';
@@ -76,7 +78,7 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).changedResources, []);
     original = await (await get('/api/cv')).json();
-    assert.deepEqual(original, uploaded.content);
+    assert.deepEqual(original, withoutDictionary(uploaded.content));
     assert.equal(await (await get(publicPdf)).text(), firstPdf);
   });
 
@@ -111,10 +113,10 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     }
     assert.equal(await (await get(legacyPdf)).text(), firstPdf);
     assert.equal((await publish(next.revision)).status, 200);
-    assert.deepEqual(await (await get('/api/cv')).json(), next.content);
+    assert.deepEqual(await (await get('/api/cv')).json(), withoutDictionary(next.content));
     assert.equal(await (await get(publicPdf)).text(), secondPdf);
     await migrate(true);
-    assert.deepEqual(await (await get('/api/cv')).json(), next.content);
+    assert.deepEqual(await (await get('/api/cv')).json(), withoutDictionary(next.content));
     assert.equal((await load()).content.profile.name, original.profile.name);
   });
 
@@ -123,7 +125,7 @@ test('ciclo editorial en una base libSQL aislada', async t => {
     const previous = await (await get('/api/cv')).json();
     const [writing, posting] = await Promise.all([save(revision, { projects: [] }), publish(revision)]);
     assert.deepEqual([writing.status, posting.status].sort(), [200, 409]);
-    assert.deepEqual(await (await get('/api/cv')).json(), posting.ok ? content : previous);
+    assert.deepEqual(await (await get('/api/cv')).json(), posting.ok ? withoutDictionary(content) : previous);
     assert.equal((await load()).revision, revision + 1);
   });
 
